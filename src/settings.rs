@@ -33,12 +33,30 @@ pub fn load() -> Result<Thermal, String> {
         Err(e) => Err(e.to_string()),
     }
 }
+pub const DEFAULT: &str = "qwen3:0.6b";
+fn validate_model(value: &str) -> Result<&str, String> {
+    match value {
+        "qwen3:0.6b" | "qwen3:1.7b" => Ok(value),
+        _ => Err("Choose qwen3:0.6b or qwen3:1.7b".into()),
+    }
+}
+pub fn model() -> Result<String, String> {
+    match fs::read_to_string(path()?.with_file_name("model")) {
+        Ok(v) => Ok(validate_model(v.trim())?.to_string()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(DEFAULT.into()),
+        Err(e) => Err(e.to_string()),
+    }
+}
 pub fn command(args: &[String]) -> Result<(), String> {
     match args {
         [] => {}
-        [key, value] if key == "thermal" => {
-            parse(value)?;
-            let f = path()?;
+        [key, value] if matches!(key.as_str(), "thermal" | "model") => {
+            if key == "thermal" {
+                parse(value)?;
+            } else {
+                validate_model(value)?;
+            }
+            let f = path()?.with_file_name(key);
             fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?;
             let tmp = f.with_extension(std::process::id().to_string());
             fs::File::create_new(&tmp)
@@ -46,8 +64,17 @@ pub fn command(args: &[String]) -> Result<(), String> {
                 .and_then(|_| fs::rename(tmp, f))
                 .map_err(|e| e.to_string())?;
         }
-        _ => return Err("Usage: ask settings [thermal off|monitor|<°C>]".into()),
+        _ => {
+            return Err(
+                "Usage: ask settings [thermal off|monitor|<°C> | model qwen3:0.6b|qwen3:1.7b]"
+                    .into(),
+            );
+        }
     }
+    println!(
+        "Default model: {}\n  ask settings model qwen3:0.6b | qwen3:1.7b",
+        model()?
+    );
     let mode = load()?;
     println!(
         "Thermal: {}\n  ask settings thermal off      Disable checks (default)\n  ask settings thermal monitor  Show CPU temperature\n  ask settings thermal 90       Example: cancel this request at 90°C",

@@ -1,5 +1,7 @@
 # Decision register
 
+2026-12-16 — Choose 0.6B by default for lower memory. Explicit --model overrides ASK_MODEL which overrides saved selection. No automatic escalation to larger models.
+
 2026-12-16 — Thermal checks opt in. Numeric setting cancels this request only. Show estimated progress then Ollama eval_count. Disable thinking on requests to preserve visible output budget and buffer --cmd.
 
 2026-12-15 — Owner limits current laptop tests to qwen3:0.6b and qwen3:1.7b for resource headroom. Larger models are deferred. This is a scope choice, not a measured hardware limit.

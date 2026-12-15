@@ -1,5 +1,8 @@
 # Task queue
 
+## ASK-018 — Short invocation and saved model
+Implemented in src/main.rs and src/settings.rs. README and records updated. Live default RAM question gave free -m (30 tokens, sampled peak 57°C). Isolated saved 1.7B preference gave a generic permissions diagnosis (32 tokens, 97°C). ASK-016 quality review remains open.
+
 ## ASK-017 — CLI progress and optional thermal control
 Implemented in src/main.rs, src/settings.rs and src/stream.rs. README and project records updated. Offline build, unit test and Clippy passed. Local 0.6B returned OK with 2 tokens. Temporary 40°C limit blocked at 53°C. Simulated length cutoff returned failure. Mid-generation heat cancellation untested.
 
