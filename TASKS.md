@@ -1,5 +1,8 @@
 # Task queue
 
+## ASK-019 — Resource settings and terminal feedback
+Implemented in src/main.rs, src/settings.rs and src/stream.rs. README and project records updated. tests/resources.rs covers profiles, persistence, invalid thread input and local hints. Offline tests, release build and Clippy passed. One 0.6B low run confirmed 2048 context and 783 MB in ollama ps. Temporary 85°C check cancelled at a 93°C sample before an answer. No successful live low-mode answer verified.
+
 ## ASK-018 — Short invocation and saved model
 Implemented in src/main.rs and src/settings.rs. README and records updated. Live default RAM question gave free -m (30 tokens, sampled peak 57°C). Isolated saved 1.7B preference gave a generic permissions diagnosis (32 tokens, 97°C). ASK-016 quality review remains open.
 

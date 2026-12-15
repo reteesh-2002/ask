@@ -18,6 +18,8 @@ const HELP: &str = "ask · local terminal assistant
   --fix  --explain  --summarize  --cmd   Choose one action
   --model NAME    Override ASK_MODEL or saved default (qwen3:0.6b)
   --no-context    Omit OS and architecture
+  --profile NAME  low (one thread) or balanced (default)
+  --threads N     Balanced inference threads (auto uses up to two)
   --preview       Show request locally, without inference
   -h, --help      Show usage
   -V, --version   Show version
@@ -81,6 +83,7 @@ fn run() -> Result<(), String> {
         return settings::command(&args.skip(1).collect::<Vec<_>>());
     }
     let mut model = env::var("ASK_MODEL").unwrap_or_default();
+    let (mut profile, mut threads) = (None, None);
     let (mut preview, mut context, mut mode, mut words) = (false, true, None, Vec::new());
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -93,6 +96,8 @@ fn run() -> Result<(), String> {
                 return Ok(());
             }
             "--preview" => preview = true,
+            "--profile" => profile = Some(args.next().ok_or("Expected --profile low|balanced")?),
+            "--threads" => threads = Some(args.next().ok_or("Expected --threads N")?),
             "--no-context" => context = false,
             "--model" => {
                 model = args
@@ -151,6 +156,27 @@ fn run() -> Result<(), String> {
     if input.trim().is_empty() && question.trim().is_empty() {
         return Err("Provide a question or pipe text. See ask --help.".into());
     }
+    let (small, n) = settings::resources(profile, threads)?;
+    if mode.as_deref() == Some("--fix")
+        && !preview
+        && (question.trim().is_empty() || input.trim().is_empty())
+    {
+        let error = if question.trim().is_empty() {
+            input.trim()
+        } else {
+            question.trim()
+        };
+        if matches!(
+            error.to_ascii_lowercase().trim_end_matches('.'),
+            "permission denied" | "error: permission denied"
+        ) {
+            println!(
+                "Access was denied. Which command failed, and which file or directory was it accessing? Check ownership and permissions with ls -ld -- PATH before changing anything."
+            );
+            eprintln!("Local hint · 0 generated tokens");
+            return Ok(());
+        }
+    }
     let action = match mode.as_deref() {
         Some("--cmd") => "Suggest a shell command and explain its risks.",
         Some("--fix") => {
@@ -173,7 +199,13 @@ fn run() -> Result<(), String> {
     if model.is_empty() {
         model = settings::model()?;
     }
-    let body = json!({"model":model,"system":system,"prompt":json!({"question":question,"stdin":input}).to_string(),"stream":true,"think":false,"keep_alive":"2m","options":{"num_ctx":4096,"num_predict":512}});
+    let body = json!({
+        "model":model,"system":system,
+        "prompt":json!({"question":question,"stdin":input}).to_string(),
+        "stream":true,"think":false,
+        "keep_alive":if small{"30s"}else{"2m"},
+        "options":{"num_thread":n,"num_ctx":if small{2048}else{4096},"num_predict":if small{256}else{512}}
+    });
     if preview {
         println!("{}", clean(&serde_json::to_string_pretty(&body).unwrap()));
         return Ok(());

@@ -1,5 +1,7 @@
 # Decision register
 
+2026-12-16 — Balanced requests up to two inference threads by default. Low requests one regardless of saved thread preference. Preserve model and thermal settings. Treat a bare permission denial as a local clarification. No temperature guarantee.
+
 2026-12-16 — Choose 0.6B by default for lower memory. Explicit --model overrides ASK_MODEL which overrides saved selection. No automatic escalation to larger models.
 
 2026-12-16 — Thermal checks opt in. Numeric setting cancels this request only. Show estimated progress then Ollama eval_count. Disable thinking on requests to preserve visible output budget and buffer --cmd.

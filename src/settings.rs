@@ -47,14 +47,58 @@ pub fn model() -> Result<String, String> {
         Err(e) => Err(e.to_string()),
     }
 }
+fn saved(key: &str, fallback: &str) -> Result<String, String> {
+    match fs::read_to_string(path()?.with_file_name(key)) {
+        Ok(s) => Ok(s.trim().into()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(fallback.into()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+fn threads(s: &str) -> Result<usize, String> {
+    let max = std::thread::available_parallelism().map_or(1, usize::from);
+    if s == "auto" {
+        return Ok(2.min(max));
+    }
+    s.parse()
+        .ok()
+        .filter(|n| (1..=max).contains(n))
+        .ok_or_else(|| format!("Choose auto or 1–{max} threads"))
+}
+fn low(s: &str) -> Result<bool, String> {
+    match s {
+        "low" => Ok(true),
+        "balanced" => Ok(false),
+        _ => Err("Choose low or balanced".into()),
+    }
+}
+pub fn resources(profile: Option<String>, count: Option<String>) -> Result<(bool, usize), String> {
+    let small = low(&match profile {
+        Some(p) => p,
+        None => saved("profile", "balanced")?,
+    })?;
+    let n = threads(&match count {
+        Some(c) => c,
+        None => saved("threads", "auto")?,
+    })?;
+    Ok((small, if small { 1 } else { n }))
+}
 pub fn command(args: &[String]) -> Result<(), String> {
     match args {
         [] => {}
-        [key, value] if matches!(key.as_str(), "thermal" | "model") => {
-            if key == "thermal" {
-                parse(value)?;
-            } else {
-                validate_model(value)?;
+        [key, value] if matches!(key.as_str(), "thermal" | "model" | "profile" | "threads") => {
+            match key.as_str() {
+                "thermal" => {
+                    parse(value)?;
+                }
+                "profile" => {
+                    low(value)?;
+                }
+                "threads" => {
+                    threads(value)?;
+                }
+                _ => {
+                    validate_model(value)?;
+                }
             }
             let f = path()?.with_file_name(key);
             fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?;
@@ -66,11 +110,17 @@ pub fn command(args: &[String]) -> Result<(), String> {
         }
         _ => {
             return Err(
-                "Usage: ask settings [thermal off|monitor|<°C> | model qwen3:0.6b|qwen3:1.7b]"
+                "Usage: ask settings [profile low|balanced | threads auto|N | thermal off|monitor|<°C> | model qwen3:0.6b|qwen3:1.7b]"
                     .into(),
             );
         }
     }
+    let (small, n) = resources(None, None)?;
+    println!(
+        "Profile: {} · CPU threads: {n} (saved: {})\n  ask settings profile low|balanced\n  ask settings threads auto|N",
+        if small { "low" } else { "balanced" },
+        saved("threads", "auto")?
+    );
     println!(
         "Default model: {}\n  ask settings model qwen3:0.6b | qwen3:1.7b",
         model()?

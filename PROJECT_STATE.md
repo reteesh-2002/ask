@@ -1,6 +1,6 @@
 # Project state
 
-ASK-018: Default 0.6B and saved model selection ready. 1.7B reached 97°C. Both unloaded.
+ASK-019: Profiles and thread settings ready. Temporary guard cancelled low-mode test at 93°C.
 
 Desktop watcher ask-progress.path watches this file. Keep line 3 a short public milestone. No ChatGPT schedule. See research/models.md for estimated budgets and open checks.
 

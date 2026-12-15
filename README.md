@@ -25,3 +25,9 @@ After a release build, run `node tests/preview.mjs` with port 11434 free. The te
 ## Temperature settings
 
 Run `./target/release/ask settings`. Use `settings thermal monitor`, `settings thermal off` (default) or a numeric Celsius threshold such as `settings thermal 90`. Saved under the user config directory in ask/thermal. Monitoring samples Linux package or Tctl sensors during generation. A threshold blocks or disconnects this request when reached or if readings are unavailable. It cannot control hardware temperatures or ensure the server stops immediately.
+
+## CPU and memory settings
+
+Try `./target/release/ask --profile low --preview "Check RAM"` or persist with `./target/release/ask settings profile low`. Low requests one inference thread, 2048 context tokens, 256 output tokens and 30 seconds of keep-alive. It overrides thread choices and preserves the selected model. Balanced requests 4096/512 tokens and two minutes of keep-alive. Use `settings profile balanced` to restore it. Balanced defaults to up to two threads. Use `settings threads 1`, `settings threads auto` or a one-time `--threads 1`. These are backend requests, not system CPU or temperature caps.
+
+Bare permission-denied errors with --fix receive a local clarification without inference. Preview still displays the candidate request.

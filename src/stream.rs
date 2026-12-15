@@ -47,7 +47,16 @@ pub fn generate(body: &Value, buffer: bool) -> Result<(), String> {
         }
     });
     let tty = io::stderr().is_terminal();
-    eprintln!("Untrusted model output. Review commands before running them.");
+    let started = Instant::now();
+    if tty {
+        eprintln!(
+            "{} · CPU threads {} · Review commands before running.",
+            clean(body["model"].as_str().unwrap_or("")),
+            body["options"]["num_thread"]
+        );
+    } else {
+        eprintln!("Untrusted model output. Review commands before running them.");
+    }
     let result = (|| -> Result<(), String> {
         child
             .stdin
@@ -114,8 +123,9 @@ pub fn generate(body: &Value, buffer: bool) -> Result<(), String> {
                 }
                 if let Some(n) = v["eval_count"].as_u64() {
                     eprintln!(
-                        "{n} generated tokens · limit {}{peak}",
-                        body["options"]["num_predict"]
+                        "{n}/{} tokens · {:.1}s{peak}",
+                        body["options"]["num_predict"],
+                        started.elapsed().as_secs_f32()
                     )
                 } else {
                     eprintln!("Token count unavailable{peak}")
