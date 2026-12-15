@@ -1,5 +1,8 @@
 # Task queue
 
+## ASK-021 — Model-only CSS generation
+Removed the Arcade preset and automatic phrase matching per owner request. The earlier preset entry below is historical.
+
 ## ASK-021 follow-up — Arcade preview
 Reproduced malformed Gemma output. Added clearer declaration errors and a local three-rule preset in src/edit.rs. Original prompt produced a CSS preview without writing. Seven tests, Clippy and release build passed. Browser rendering unverified.
 

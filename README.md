@@ -46,7 +46,7 @@ Chat retains up to four recent exchanges in memory, dropping old context to fit 
 
 ### Reviewed CSS editing (Linux preview)
 
-For sheets containing only body, canvas and #score rules, `/edit @snake.html theme arcade` previews a built-in full replacement. “Improve the colors, layout and visual design”, “improve the design” and “redesign” also select this preset on matching sheets. Review all removed declarations before accepting. Other requests still use the model.
+Every accepted edit request goes to the selected local model. No preset is substituted. Validation failures leave the file unchanged.
 
 Start `./target/release/ask chat` from the project folder. Use `/edit @snake.html improve contrast and center the score`. Only this explicit command reads a file. Use one relative path without spaces, hidden components or links. Supports simple flat CSS or one plain HTML style block. Only the CSS and request go to local Ollama. CSS cannot redraw canvas graphics.
 
