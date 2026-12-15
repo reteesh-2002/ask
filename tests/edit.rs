@@ -15,6 +15,7 @@ fn edit_confirmation() {
 case "$*" in
  *tags*) echo '{"models":[{"name":"fixture"}]}' ;;
  *) /usr/bin/cat > request
+ if [ -f noop ]; then echo '{"response":"body {\n    color:red\n  }","done":true}'; exit 0; fi
  if [ "$STALE" = yes ]; then echo "outside edit" > page.html; fi
  echo '{"response":"body { color: blue; }","done":true}' ;;
 esac"#,
@@ -67,6 +68,12 @@ esac"#,
             .contains("private")
     );
     assert!(run("page.html", "n", false, true).contains("Discarded"));
+    fs::write(dir.join("noop"), "").unwrap();
+    let noop = run("page.html", "", false, true);
+    assert!(noop.contains("No CSS declarations changed"), "{noop}");
+    assert!(!noop.contains("Apply to"));
+    assert_eq!(fs::read_to_string(&file).unwrap(), original);
+    fs::remove_file(dir.join("noop")).unwrap();
     assert!(run("page.html", "y", true, true).contains("File changed"));
     assert_eq!(fs::read_to_string(&file).unwrap(), "outside edit\n");
     fs::write(&file, original).unwrap();
