@@ -1,5 +1,8 @@
 # Decision register
 
+## 2026-12-15 — Early test preview
+Owner requested building now. Temporarily use curl and cached serde_json for buffered loopback requests, explicit model selection and fail-closed oversized input. Revisit native HTTP, streaming, trimming and command detection in ASK-004. No default model or benchmark result inferred.
+
 ## Owner-directed requirements
 - Rust lightweight local-first AI helper; CPU-friendly, no dedicated GPU requirement.
 - User model choice informed by laptop hardware; research before building.

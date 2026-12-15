@@ -1,5 +1,9 @@
 # Project state
 
+## 2026-12-15 — CLI alpha preview supersedes previous build gate
+Owner requested a build before the research sequence finished. Codex implemented a reversible CLI slice. AGY returned five synthetic test designs via headless CLI. CLI warned plan mode was ineffective with slash commands disabled. Do not rely on that combination. Use explicit permissions for later delegation.
+Release build and Clippy passed offline. Node mock exercised request handling and display. No live model test. Ollama inactive, user manifests empty. See README.md for preview and limitations. Next: user feedback, ASK-002 research and approved local model testing. Remote still pending.
+
 ## 2026-12-15 — ASK-001 complete, awaiting owner review
 Actual workspace /home/redark/Projects/ask contains the five planning files. Intended /home/redark/project/ask absent. Git status reported no repository. No move or initialization. Scope was read-only inventory and official research plus owner-requested state maintenance in PROJECT_STATE.md, TASKS.md and DECISIONS.md only.
 

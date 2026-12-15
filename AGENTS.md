@@ -8,4 +8,4 @@ Use GPT-6.2 for architectural reasoning and review, GPT-5.6 for focused routine 
 
 Each task must specify ID, objective, permitted files, constraints, acceptance criteria and evidence. Preserve existing files and inspect Git status before changes. Do not overwrite unrelated changes, access unrelated personal files or run destructive commands. Request approval before installations, downloads, paid operations, irreversible actions or scope expansion. Never report unrun tests as passing. Update project state and decisions after verified work.
 
-Current gate: research and design only. No application code, dependency installation or model downloads until owner approval. Resume from PROJECT_STATE.md and TASKS.md. The handover is not a live connection to the originating ChatGPT session.
+Current gate: owner approved building a testable preview. Keep downloads, paid operations and publication gated. Resume from PROJECT_STATE.md and TASKS.md.

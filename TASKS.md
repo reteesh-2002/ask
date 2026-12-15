@@ -1,6 +1,6 @@
 # Task queue
 
-ASK-001 complete 2026-12-15. ASK-002 next. No application implementation in this phase.
+Owner requested an early build. ASK-008–011 partial preview only. ASK-002–007 and release gates remain outstanding. Future backlog restrictions below apply beyond this preview.
 
 ## Work rules for remaining tasks
 Codex reviews and records evidence in PROJECT_STATE.md, TASKS.md and DECISIONS.md. AGY returns research as text, with no file writes. Codex may edit only the named deliverable plus these records. Cite primary sources with retrieval date, distinguish estimates from measurements and mark unknowns. No private inputs, downloads, paid calls or inference benchmarks. Each later build task needs approval and a concrete file list before execution.
