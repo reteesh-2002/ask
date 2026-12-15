@@ -1,7 +1,11 @@
 # Project state
 
+ASK-002 shortlist ready. Awaiting approval for Qwen3 1.7B (1.4 GB) and two local tests.
+
+Desktop watcher ask-progress.path watches this file. Keep line 3 a short public milestone. No ChatGPT schedule. See research/models.md for estimated budgets and open checks.
+
 ## ASK-016 — Open
-Owner tested both preview paths. First live answers remain unverified. Next milestone is a sourced model recommendation under ASK-002. Report progress at milestones and blockers during active work. No background scheduler configured.
+Owner tested both preview paths. First live answers remain unverified. Report progress at milestones and blockers during active work.
 
 ## 2026-12-15 — CLI alpha preview supersedes previous build gate
 Owner requested a build before the research sequence finished. Codex implemented a reversible CLI slice. AGY returned five synthetic test designs via headless CLI. CLI warned plan mode was ineffective with slash commands disabled. Do not rely on that combination. Use explicit permissions for later delegation.

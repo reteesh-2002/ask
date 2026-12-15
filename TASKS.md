@@ -4,7 +4,7 @@
 Status: open. Codex coordinates ASK-002 and ASK-011. Update TASKS.md and PROJECT_STATE.md at each milestone and report changes, blockers and next steps in the active chat.
 
 - [x] User verified offline JSON previews for a question and a piped error.
-- [ ] Recommend a local model with exact tag, license, download size and estimated memory.
+- [x] Recommend a local model with exact tag, license, download size and estimated memory. See research/models.md.
 - [ ] Obtain approval before downloading weights or running inference. Verify local-only Ollama and model availability.
 - [ ] Run the RAM question and piped permission error without --preview. Record the model, commands, exit codes and observed answers. Close only after both produce useful responses without executing generated commands.
 
