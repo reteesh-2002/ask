@@ -1,11 +1,11 @@
 # Project state
 
-ASK-016 limited to Qwen3 0.6B and 1.7B. Awaiting download and test approval.
+ASK-016: Both models installed. Four live responses received. Quality issues recorded.
 
 Desktop watcher ask-progress.path watches this file. Keep line 3 a short public milestone. No ChatGPT schedule. See research/models.md for estimated budgets and open checks.
 
 ## ASK-016 — Open
-Owner tested both preview paths. First live answers remain unverified. Report progress at milestones and blockers during active work.
+Owner approved both downloads and local testing. Four responses verified, quality gate open. See research/models.md. Both models unloaded. Transient ask-ollama user service left running for testing with cloud disabled.
 
 ## 2026-12-15 — CLI alpha preview supersedes previous build gate
 Owner requested a build before the research sequence finished. Codex implemented a reversible CLI slice. AGY returned five synthetic test designs via headless CLI. CLI warned plan mode was ineffective with slash commands disabled. Do not rely on that combination. Use explicit permissions for later delegation.

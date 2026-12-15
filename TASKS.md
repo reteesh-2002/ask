@@ -6,7 +6,8 @@ Status: open. Codex coordinates ASK-002 and ASK-011. Update TASKS.md and PROJECT
 
 - [x] User verified offline JSON previews for a question and a piped error.
 - [x] Recommend a local model with exact tag, license, download size and estimated memory. See research/models.md.
-- [ ] Obtain approval before downloading weights or running inference. Verify local-only Ollama and model availability.
+- [x] Owner approved both downloads and tests. Cloud disabled, loopback only, doctor verified both tags.
+- [x] Four runs completed. Quality gate remains open, see research/models.md.
 - [ ] Run the RAM question and piped permission error without --preview. Record the model, commands, exit codes and observed answers. Close only after both produce useful responses without executing generated commands.
 
 Owner requested an early build. ASK-008–011 partial preview only. ASK-002–007 and release gates remain outstanding. Future backlog restrictions below apply beyond this preview.
