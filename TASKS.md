@@ -1,0 +1,45 @@
+# Task queue
+
+ASK-001 complete 2026-12-15. ASK-002 next. No application implementation in this phase.
+
+## Work rules for remaining tasks
+Codex reviews and records evidence in PROJECT_STATE.md, TASKS.md and DECISIONS.md. AGY returns research as text, with no file writes. Codex may edit only the named deliverable plus these records. Cite primary sources with retrieval date, distinguish estimates from measurements and mark unknowns. No private inputs, downloads, paid calls or inference benchmarks. Each later build task needs approval and a concrete file list before execution.
+
+## ASK-001 — Workspace and integration inventory
+Inspect intended directory and Git status; preserve existing files. Report OS, CPU architecture/features, RAM, available disk, Rust/Cargo, Ollama, llama.cpp, Codex and AGY availability and versions where safely obtainable. Investigate official supported AGY communication mechanisms and relevant terms using official documentation; distinguish verified facts from assumptions. No installations, downloads, GUI automation or code. Permitted changes: none unless owner approves documentation updates. Acceptance: concise evidence-backed report, blockers, recommended next step; stop for review.
+
+## ASK-002 — Model research
+Research current small models, exact identifiers, licenses, Q4 sizes, context requirements and backend support. Compare candidates for 4/8/16/32 GB systems. Deliver shortlist with sources and uncertainty; no downloads.
+
+## ASK-003 — Benchmark design
+Specify reproducible terminal, debugging, safety and text cases; scoring rubric, cold/warm timings, memory measurements, failure thresholds and resource budgets. Obtain approval before running inference or downloading weights.
+
+## ASK-004 — Backend and UX decisions
+Compare Ollama, llama.cpp server and embedded options; verify API and lifecycle behavior, installation, privacy, CLI syntax and hardware recommendations. Propose architecture decision records.
+
+## ASK-005 — Desktop design research
+Compare native Rust GUI frameworks, platform shortcut/clipboard restrictions, sidebar and centralized hub design, optional packaging and idle resource costs.
+
+## ASK-006 — Review gate
+Consolidate evidence, resolve decisions, propose MVP acceptance criteria and request explicit owner approval before implementation.
+
+## Acceptance and evidence for research
+- ASK-002 → research/models.md. For each tier include at least one verified candidate or document the gap. Link model card, license and exact artifact. Separate file size, memory estimate and measured peak. Flag unverified templates and unsupported backends.
+- ASK-003 → research/benchmarks.md. Supply case IDs, synthetic inputs, expected outcomes, scoring examples, run matrix and blank results schema. Include a disqualified example and a tie. No runs.
+- ASK-004 → research/architecture.md. Link versioned API evidence. Specify request, stream, cancellation and failure behavior per adapter. Include CLI examples, exit codes, threat model and unresolved tradeoffs.
+- ASK-005 → research/desktop.md. Provide a sourced platform and permission matrix, framework comparison, fallback flows and idle measurement protocol.
+- ASK-006 → PROJECT_PLAN.md. Trace every v1 requirement to acceptance evidence or an open question. Record owner decisions and separate permissions for benchmark, downloads and implementation.
+
+## Future backlog, locked
+Each row defines scope and required evidence. Paths are proposed and confer no write authority.
+| ID | Scope | Acceptance evidence |
+|---|---|---|
+| ASK-007 | benchmarks/ only | Approved hardware runs, reproducible raw metrics, failures and go/no-go by tier |
+| ASK-008 | Cargo manifests, src/cli*, src/input*, tests/ | Offline argument, pipe, truncation and help tests with bounded memory |
+| ASK-009 | src/context*, src/prompt*, src/safety*, src/output*, tests/ | Synthetic privacy, injection, chunk boundary and terminal tests pass |
+| ASK-010 | src/backend/, src/main.rs, tests/ | Mock streams and approved Ollama smoke test cover all v1 actions and cancellation |
+| ASK-011 | src/config*, src/setup*, src/models*, src/doctor*, tests/ | Offline setup, explicit consent, model override and remediation transcripts |
+| ASK-012 | tests/, docs/, packaging/, release metadata | Linux clean install, resource results, license review, checksums and rollback procedure |
+| ASK-013 | src/backend/, tests/, docs/ | llama.cpp parity report against the same fixtures |
+| ASK-014 | desktop/, tests/, docs/ | Hotkey and selected-text prototype, denied permissions and idle measurements |
+| ASK-015 | desktop/, tests/, docs/ | Optional hub, sidebar and platform expansion reviewed separately for privacy and resource cost |
