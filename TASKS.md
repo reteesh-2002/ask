@@ -1,5 +1,8 @@
 # Task queue
 
+## ASK-021 follow-up — Arcade preview
+Reproduced malformed Gemma output. Added clearer declaration errors and a local three-rule preset in src/edit.rs. Original prompt produced a CSS preview without writing. Seven tests, Clippy and release build passed. Browser rendering unverified.
+
 ## ASK-021 follow-up — Ignore formatting-only CSS edits
 AGY supplied whitespace fixtures. Codex updated src/edit.rs and tests/edit.rs. Reproduced the old prompt, then verified rejection without writing. Six offline tests, Clippy and release build passed. Two Gemma previews on snake.html produced one rejected response and one palette mismatch. Check proposed values before accepting.
 
