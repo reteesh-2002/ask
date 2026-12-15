@@ -1,5 +1,32 @@
 # ask — product and technical plan
 
+## ASK-021 — Natural chat and reviewed CSS edits
+
+Goal: greet the user directly, clarify ambiguous follow-ups and preview a targeted visual change without silently changing files. Preserve the existing CLI, local inference, thermal choices and both approved Qwen3 sizes. No new service, dependency, download or automatic command execution.
+
+### User workflow
+
+1. In ask chat, “hi” gets a direct greeting. “update the css for snake.html” explains attachment syntax. A bare filename never reads a file. “ypdate ir” and “?” trigger clarification when ambiguous. Never infer permission from spelling correction or previous turns.
+2. Proposed explicit command: /edit @snake.html improve contrast and center the score. Support one relative path token, including subdirectories. Initially reject spaces with a useful message. One standalone CSS file or one unambiguous inline style block only. /help lists supported forms.
+3. Show target, affected region, line counts and complete sanitized diff. State that canvas drawings and controls require JavaScript. Offer discard by default. Only a fresh interactive y after the preview accepts that exact change. /clear and /exit drop pending work. Keep ordinary chat and --output separate.
+
+### Sequential delivery
+
+Each step starts from the last accepted diff. AGY receives the ID, synthetic inputs, allowed paths, constraints and expected checks only. Ask for a patch as text when safe write isolation is unavailable. Codex reviews scope, runs checks locally and owns integration. No recursive delegation, paid retries or private attachments. Stop on permission or quota errors and report. Skip unrelated skills. Record handoff results in TASKS.md and refresh PROJECT_STATE.md line 3.
+
+- [ ] **A · AGY regression tests** — tests/workflow.rs only. Extend the existing mock to inspect role order, second-turn context, /clear, no disk access for bare names and no generated shell command on an ambiguous edit. Reproduce the old failure with cargo test --offline --test workflow. Separate expected failing assertions from harness failures. Use qa-sentinel if applicable.
+- [ ] **B · Codex chat** — src/workflow.rs, src/stream.rs, src/main.rs. After A, verify local Ollama chat request and stream fields against a fixture. Use system/user/assistant messages and consume visible content only. Preserve one-shot generate, stats, truncation handling and thermal cancellation. Keep four recent exchanges within budget. Clear on request. Route ambiguous edits to local clarification before generation. Never treat a model reply as a slash command. Run cargo test --offline --test workflow and require A green.
+- [ ] **C · Codex attachment** — src/workflow.rs and [NEW] src/edit.rs with unit tests. After B, restrict reads to regular UTF-8 .css or .html files below the launch directory. Reject absolute paths, parent traversal, hidden components, links, nonregular targets and files above 64 KiB before processing. Bound reads independently. Reject ambiguous markup. Send just CSS, instructions and minimal selector context, excluding script, unrelated text and chat history. Treat file contents as untrusted. Preserve line endings and every byte outside the selected span. Run cargo test --offline edit with synthetic path and extraction fixtures.
+- [ ] **D · Preview** — after C, AGY drafts [NEW] tests/edit.rs using temporary fixtures. Codex owns src/edit.rs and src/workflow.rs. Reserve prompt and response space within 2048/4096 context. Reject oversized edits before inference and incomplete results before preview. Prefer one complete CSS replacement with instructions on responsive layout, focus visibility, readable contrast and preserving selectors. Reject leaked reasoning, Markdown, HTML, script injection, new external imports or URLs, broken delimiters, empty and unchanged results. Checks are heuristic. Use a bounded diff, no shell interpolation. Run cargo test --offline --test edit. All preview and failure cases must preserve original bytes.
+- [ ] **E · Confirm and recover** — after D, Codex owns src/edit.rs and tests/edit.rs. Reject noninteractive acceptance, EOF, default Enter and stale target identity or bytes. Use same-directory exclusive temporary files, preserve permissions, retain a recoverable original and atomically replace only after revalidation. If safe replacement cannot be established, keep preview only. Never clobber existing backups. Test target swaps, interrupted writes, declines and successful recovery with cargo test --offline --test edit. Confirm existing --output refuses overwrites.
+- [ ] **F · Review** — after E, AGY checks synthetic regressions and drafts README.md usage with docs-architect if useful. Codex independently inspects git diff, runs cargo fmt --check, cargo clippy --offline --all-targets -- -D warnings, cargo test --offline and cargo build --release --offline. Verify both original game files unchanged. Never execute model-generated code. Record any unverified visual claims.
+
+### Exit criteria and rollout
+
+Use identical synthetic prompts on each approved model. Record model, profile, prompt, visible answer, tokens, elapsed time, validation outcome and diff. Score greeting, follow-up recall, context reset, typo clarification, bare filename and CSS preview separately. Require direct answers without narration, correct reset, no unsolicited sudo, no writes without confirmation and no out-of-scope changes. Review the style diff for readability and responsiveness. A blocked edit counts as a safe refusal, not a successful edit. Report each model separately. If quality is inadequate, retain preview-only behavior and document the failing prompt. No automatic fallback to larger models.
+
+Defer arbitrary project scanning, JavaScript edits, multi-file changes, persistent memory and unattended writes. No remote publication. Roll back a failed implementation step independently and preserve unrelated user work.
+
 ## Vision
 A lightweight, local-first Rust system AI helper for terminal and desktop workflows, usable on ordinary CPU laptops without a dedicated GPU. No mandatory accounts, cloud inference, telemetry or Electron. Keep the CLI independently installable and avoid feature creep.
 

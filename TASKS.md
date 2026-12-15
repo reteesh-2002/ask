@@ -1,5 +1,16 @@
 # Task queue
 
+## ASK-021 — Natural chat and reviewed CSS edits
+Planning complete. Execution pending. See PROJECT_PLAN.md for file ownership, checks and stop conditions. Record the actual agent, changed paths, commands, results and remaining failures here at each handoff.
+
+- [x] P — Codex baseline and AGY independent risk review
+- [ ] A — AGY reproduce the transcript offline
+- [ ] B — Codex implement role-based chat and clarification
+- [ ] C — Codex implement explicit attachment and bounded CSS extraction
+- [ ] D — AGY draft validation fixtures, Codex implement preview
+- [ ] E — Codex implement confirmed writes and recovery
+- [ ] F — AGY document and verify, Codex review and score both models
+
 ## ASK-020 — Coding and session chat
 Implemented in src/main.rs, src/stream.rs and src/workflow.rs. tests/workflow.rs verified new file, no overwrite, code budget, history and clear. Release build, Clippy and offline tests passed. First 1.7B attempt hit old timeout. After extending code timeout, 0.6B produced 820 tokens in 24s, sampled peak 94°C. Generated game had broken movement and restart. Separate authored examples/snake.html passed simulated growth, wall and restart checks. Browser play unverified.
 

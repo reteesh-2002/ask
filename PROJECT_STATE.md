@@ -1,6 +1,8 @@
 # Project state
 
-ASK-020: Code mode, new-file output and chat ready. Generated Snake had logic bugs. Separate reference in examples/snake.html.
+ASK-021 planned. AGY review complete. Next is a failing chat regression test using synthetic inputs.
+
+2026-12-16 — Baseline bc4016e passed three offline Rust tests. Codex inspected chat, streaming and output paths. One sandboxed AGY planning run returned four risks. No implementation delegated yet. Preserve untracked snake.html and tracked examples/snake.html. See PROJECT_PLAN.md for scope. No background agent is running.
 
 Desktop watcher ask-progress.path watches this file. Keep line 3 a short public milestone. No ChatGPT schedule. See research/models.md for estimated budgets and open checks.
 

@@ -1,5 +1,7 @@
 # Decision register
 
+2026-12-16 — ASK-021 planning. Adopt sequential hybrid handoffs, one writer per file. AGY identified malformed output, path escape, stale edits and context overflow. Extend its standalone CSS suggestion to one embedded style block because the reported game uses inline CSS. Retain create-only --output. Explicit editing and approval are separate from chat. These are proposed behaviors pending implementation.
+
 2026-12-16 — Code requests buffer one source file. Explicit --output creates new paths only. No generated code execution. Chat retains up to four exchanges in memory. HTML boundary checks cannot establish behavior.
 
 2026-12-16 — Balanced requests up to two inference threads by default. Low requests one regardless of saved thread preference. Preserve model and thermal settings. Treat a bare permission denial as a local clarification. No temperature guarantee.
