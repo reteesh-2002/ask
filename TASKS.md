@@ -1,5 +1,8 @@
 # Task queue
 
+## ASK-017 — CLI progress and optional thermal control
+Implemented in src/main.rs, src/settings.rs and src/stream.rs. README and project records updated. Offline build, unit test and Clippy passed. Local 0.6B returned OK with 2 tokens. Temporary 40°C limit blocked at 53°C. Simulated length cutoff returned failure. Mid-generation heat cancellation untested.
+
 ## ASK-016 — First live local answer and progress updates
 Test only qwen3:0.6b and qwen3:1.7b, one at a time. Repeat both cases for each.
 Status: open. Codex coordinates ASK-002 and ASK-011. Update TASKS.md and PROJECT_STATE.md at each milestone and report changes, blockers and next steps in the active chat.

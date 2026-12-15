@@ -1,0 +1,108 @@
+use std::{env, fs, path::PathBuf};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Thermal {
+    Off,
+    Monitor,
+    Stop(u32),
+}
+fn path() -> Result<PathBuf, String> {
+    let root = env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        .ok_or("Missing config directory")?;
+    Ok(root.join("ask/thermal"))
+}
+fn parse(s: &str) -> Result<Thermal, String> {
+    match s.trim() {
+        "off" => Ok(Thermal::Off),
+        "monitor" => Ok(Thermal::Monitor),
+        s => s
+            .parse::<u32>()
+            .ok()
+            .filter(|n| (40..=99).contains(n))
+            .map(Thermal::Stop)
+            .ok_or("Use ask settings thermal off | monitor | <40-99 degrees C>".into()),
+    }
+}
+pub fn load() -> Result<Thermal, String> {
+    match fs::read_to_string(path()?) {
+        Ok(v) => parse(&v),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Thermal::Off),
+        Err(e) => Err(e.to_string()),
+    }
+}
+pub fn command(args: &[String]) -> Result<(), String> {
+    match args {
+        [] => {}
+        [key, value] if key == "thermal" => {
+            parse(value)?;
+            let f = path()?;
+            fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?;
+            let tmp = f.with_extension(std::process::id().to_string());
+            fs::File::create_new(&tmp)
+                .and_then(|mut file| std::io::Write::write_all(&mut file, value.as_bytes()))
+                .and_then(|_| fs::rename(tmp, f))
+                .map_err(|e| e.to_string())?;
+        }
+        _ => return Err("Usage: ask settings [thermal off|monitor|<°C>]".into()),
+    }
+    let mode = load()?;
+    println!(
+        "Thermal: {}\n  ask settings thermal off      Disable checks (default)\n  ask settings thermal monitor  Show CPU temperature\n  ask settings thermal 90       Example: cancel this request at 90°C",
+        match mode {
+            Thermal::Off => "off".into(),
+            Thermal::Monitor => "monitor".into(),
+            Thermal::Stop(t) => format!("cancel at {t}°C"),
+        }
+    );
+    if mode != Thermal::Off {
+        println!("{}", check(Thermal::Monitor, temperature())?);
+    }
+    Ok(())
+}
+pub fn temperature() -> Option<u32> {
+    fs::read_dir("/sys/class/hwmon")
+        .ok()?
+        .flatten()
+        .flat_map(|d| fs::read_dir(d.path()).into_iter().flatten().flatten())
+        .filter_map(|e| {
+            let p = e.path();
+            let name = p.file_name()?.to_str()?.strip_suffix("_label")?;
+            if !name.starts_with("temp") {
+                return None;
+            }
+            let label = fs::read_to_string(&p).ok()?;
+            if !label.starts_with("Package id ") && label.trim() != "Tctl" {
+                return None;
+            }
+            fs::read_to_string(p.with_file_name(format!("{name}_input")))
+                .ok()?
+                .trim()
+                .parse::<u32>()
+                .ok()
+        })
+        .max()
+}
+pub fn check(mode: Thermal, temp: Option<u32>) -> Result<String, String> {
+    match (mode, temp) {
+        (Thermal::Off, _) => Ok(String::new()),
+        (Thermal::Stop(_), None) => {
+            Err("CPU sensor unavailable. Thermal guard blocked the request.".into())
+        }
+        (Thermal::Stop(limit), Some(t)) if t >= limit * 1000 => Err(format!(
+            "CPU {:.1}°C reached {limit}°C. Request blocked or cancelled.",
+            t as f32 / 1000.
+        )),
+        (_, Some(t)) => Ok(format!("CPU {:.1}°C", t as f32 / 1000.)),
+        _ => Ok("CPU temperature unavailable".into()),
+    }
+}
+#[test]
+fn limits() {
+    assert!(check(Thermal::Stop(90), Some(90000)).is_err());
+    assert!(check(Thermal::Stop(90), None).is_err());
+    assert!(check(Thermal::Monitor, Some(99000)).is_ok());
+    assert!(parse("0").is_err());
+}

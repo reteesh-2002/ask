@@ -1,6 +1,6 @@
 # Project state
 
-ASK-016: Both models installed. Four live responses received. Quality issues recorded.
+ASK-017: Streaming, token counts and optional thermal settings built. Thermal checks off by default.
 
 Desktop watcher ask-progress.path watches this file. Keep line 3 a short public milestone. No ChatGPT schedule. See research/models.md for estimated budgets and open checks.
 

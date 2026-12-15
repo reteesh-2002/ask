@@ -16,6 +16,10 @@ Preview prints the request including your input. Use synthetic data. For answers
 ./target/release/ask --model NAME --explain "What is a pipe?"
 ```
 
-Requires curl for HTTP. Only the fixed loopback endpoint is contacted. Model metadata filtering cannot enforce server-side network policy. No secret redaction. Input above 4000 bytes is rejected. Responses are buffered and carry a general warning. No automatic execution. No model installation or persistent configuration yet.
+Requires curl for HTTP. Only the fixed loopback endpoint is contacted. Model metadata filtering cannot enforce server-side network policy. No secret redaction. Input above 4000 bytes is rejected. Answers stream with a warning. Command mode buffers output. Interactive estimates (~) use one token per four bytes. The final generated count comes from Ollama on stderr. A length cutoff returns failure. Qwen3 thinking is disabled for these requests. No automatic execution. No model installation or persistent configuration yet.
 
 After a release build, run `node tests/preview.mjs` with port 11434 free. The test binds a temporary local mock and exits if the port is occupied. It does not measure real inference.
+
+## Temperature settings
+
+Run `./target/release/ask settings`. Use `settings thermal monitor`, `settings thermal off` (default) or a numeric Celsius threshold such as `settings thermal 90`. Saved under the user config directory in ask/thermal. Monitoring samples Linux package or Tctl sensors during generation. A threshold blocks or disconnects this request when reached or if readings are unavailable. It cannot control hardware temperatures or ensure the server stops immediately.

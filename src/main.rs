@@ -1,14 +1,18 @@
+mod settings;
+mod stream;
 use serde_json::{Value, json};
 use std::{
     env,
-    io::{self, IsTerminal, Read, Write},
+    io::{self, IsTerminal, Read},
     process::{Command, ExitCode, Stdio},
 };
 const HELP: &str = "ask · local terminal assistant
 
   ask [OPTIONS] QUESTION
   command 2>&1 | ask --fix
-  ask doctor | models | setup
+  ask doctor | models | setup | settings
+  ask settings thermal off|monitor|<°C>
+  Answers stream with token counts on stderr. --cmd is buffered.
 
   --fix  --explain  --summarize  --cmd   Choose one action
   --model NAME    Installed Ollama model (or ASK_MODEL)
@@ -27,8 +31,8 @@ fn clean(s: &str) -> String {
         })
         .collect()
 }
-fn request(path: &str, data: Option<&Value>) -> Result<Value, String> {
-    let url = format!("http://127.0.0.1:11434/api/{path}");
+fn tags() -> Result<Value, String> {
+    let url = "http://127.0.0.1:11434/api/tags";
     let mut cmd = Command::new("curl");
     cmd.args([
         "-q",
@@ -38,36 +42,17 @@ fn request(path: &str, data: Option<&Value>) -> Result<Value, String> {
         "--connect-timeout",
         "2",
         "--max-time",
-        if data.is_some() { "120" } else { "5" },
+        "5",
         "--max-filesize",
         "1048576",
-        &url,
+        url,
     ]);
-    if data.is_some() {
-        cmd.args([
-            "-H",
-            "Content-Type: application/json",
-            "--data-binary",
-            "@-",
-        ]);
-    }
-    let mut child = cmd
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
+    let out = cmd
+        .stdin(Stdio::null())
         .stderr(Stdio::null())
-        .spawn()
-        .map_err(|_| "Cannot start curl. Check your installation.")?;
-    let sent = if let Some(v) = data {
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(v.to_string().as_bytes())
-    } else {
-        Ok(())
-    };
-    let out = child.wait_with_output().map_err(|e| e.to_string())?;
-    if !out.status.success() || sent.is_err() {
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
         return Err(format!(
             "Ollama request failed ({}). Check ollama serve and the model.",
             out.status
@@ -91,6 +76,9 @@ fn local_models(tags: &Value) -> Result<Vec<&str>, String> {
 }
 fn run() -> Result<(), String> {
     let mut args = env::args().skip(1);
+    if env::args().nth(1).as_deref() == Some("settings") {
+        return settings::command(&args.skip(1).collect::<Vec<_>>());
+    }
     let mut model = env::var("ASK_MODEL").unwrap_or_default();
     let (mut preview, mut context, mut mode, mut words) = (false, true, None, Vec::new());
     while let Some(a) = args.next() {
@@ -133,7 +121,7 @@ fn run() -> Result<(), String> {
             return Ok(());
         }
         if matches!(sub, "doctor" | "models") {
-            let tags = request("tags", None)?;
+            let tags = tags()?;
             let names = local_models(&tags)?;
             if sub == "doctor" {
                 println!("Ollama reachable · {} local model(s)", names.len());
@@ -186,26 +174,16 @@ fn run() -> Result<(), String> {
             return Err("Specify --model NAME or ASK_MODEL. See ask models.".into());
         }
     }
-    let body = json!({"model":model,"system":system,"prompt":json!({"question":question,"stdin":input}).to_string(),"stream":false,"keep_alive":"2m","options":{"num_ctx":4096,"num_predict":512}});
+    let body = json!({"model":model,"system":system,"prompt":json!({"question":question,"stdin":input}).to_string(),"stream":true,"think":false,"keep_alive":"2m","options":{"num_ctx":4096,"num_predict":512}});
     if preview {
         println!("{}", clean(&serde_json::to_string_pretty(&body).unwrap()));
         return Ok(());
     }
-    let tags = request("tags", None)?;
+    let tags = tags()?;
     if !local_models(&tags)?.contains(&model.as_str()) {
         return Err("Choose an exact local name from ask models.".into());
     }
-    let v = request("generate", Some(&body))?;
-    if v["done"] != true {
-        return Err("Incomplete Ollama response".into());
-    }
-    let answer = clean(v["response"].as_str().ok_or("Missing response")?);
-    if answer.trim().is_empty() {
-        return Err("Empty model response".into());
-    }
-    eprintln!("Untrusted model output. Review commands before running them.");
-    println!("{answer}");
-    Ok(())
+    stream::generate(&body, mode.as_deref() == Some("--cmd"))
 }
 fn main() -> ExitCode {
     match run() {
