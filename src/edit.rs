@@ -172,7 +172,7 @@ pub fn run(base: &Value, args: &str, input: &mut impl BufRead) -> Res<()> {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("Preview only. Interactive confirmation required.".into());
     }
-    eprint!("Apply to {name} and retain {name}.ask-backup? [y/N] ");
+    eprint!("Apply to {name}? [y/N] ");
     let mut reply = String::new();
     input.read_line(&mut reply).map_err(ioerr)?;
     if reply.trim() != "y" {
@@ -190,18 +190,13 @@ pub fn run(base: &Value, args: &str, input: &mut impl BufRead) -> Res<()> {
         return Err("Directory changed".into());
     }
     let target = pinned.join(path.file_name().unwrap());
-    let backup = pinned.join(format!(
-        "{}.ask-backup",
-        path.file_name().unwrap().to_string_lossy()
-    ));
-    write_new(&backup, &before.0, 0o600)?;
     let temp = target.with_file_name(format!(".ask-{}.tmp", std::process::id()));
     write_new(&temp, &updated, before.3)?;
     if read(path)? != before {
         return Err("File changed. Original preserved.".into());
     }
     fs::rename(temp, target).map_err(ioerr)?;
-    println!("Updated {name}. Backup: {name}.ask-backup");
+    println!("Updated {name}.");
     Ok(())
 }
 #[test]

@@ -1,6 +1,6 @@
 # Project state
 
-ASK-021 preview built. Five tests passed. Both models previewed CSS. 0.6B missed recall.
+ASK-021 update: Approved edits no longer create backups. Existing backups are untouched.
 
 2026-12-16 — Baseline bc4016e passed three offline Rust tests. Codex inspected chat, streaming and output paths. One sandboxed AGY planning run returned four risks. Subsequent AGY test and documentation handoffs recorded in TASKS.md. Preserve untracked snake.html and tracked examples/snake.html. See PROJECT_PLAN.md for scope. No background agent is running.
 

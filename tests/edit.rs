@@ -76,10 +76,12 @@ esac"#,
         fs::read_to_string(&file).unwrap(),
         original.replace("red", "blue")
     );
-    assert_eq!(fs::read_to_string(&backup).unwrap(), original);
-    fs::copy(&backup, &file).unwrap();
-    run("page.html", "y", false, true);
-    assert_eq!(fs::read_to_string(&file).unwrap(), original);
+    assert!(!backup.exists());
+    assert!(log.contains("Apply to page.html? [y/N]"));
+    fs::write(&backup, "existing").unwrap();
+    fs::write(&file, original).unwrap();
+    assert!(run("page.html", "y", false, true).contains("Updated page.html"));
+    assert_eq!(fs::read_to_string(&backup).unwrap(), "existing");
     for name in [
         "curl",
         "page.html",
