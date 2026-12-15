@@ -1,5 +1,7 @@
 # Decision register
 
+2026-12-16 — Code requests buffer one source file. Explicit --output creates new paths only. No generated code execution. Chat retains up to four exchanges in memory. HTML boundary checks cannot establish behavior.
+
 2026-12-16 — Balanced requests up to two inference threads by default. Low requests one regardless of saved thread preference. Preserve model and thermal settings. Treat a bare permission denial as a local clarification. No temperature guarantee.
 
 2026-12-16 — Choose 0.6B by default for lower memory. Explicit --model overrides ASK_MODEL which overrides saved selection. No automatic escalation to larger models.

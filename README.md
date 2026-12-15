@@ -31,3 +31,15 @@ Run `./target/release/ask settings`. Use `settings thermal monitor`, `settings t
 Try `./target/release/ask --profile low --preview "Check RAM"` or persist with `./target/release/ask settings profile low`. Low requests one inference thread, 2048 context tokens, 256 output tokens and 30 seconds of keep-alive. It overrides thread choices and preserves the selected model. Balanced requests 4096/512 tokens and two minutes of keep-alive. Use `settings profile balanced` to restore it. Balanced defaults to up to two threads. Use `settings threads 1`, `settings threads auto` or a one-time `--threads 1`. These are backend requests, not system CPU or temperature caps.
 
 Bare permission-denied errors with --fix receive a local clarification without inference. Preview still displays the candidate request.
+
+## Code and chat
+
+```sh
+./target/release/ask "create a snake game in html" --output snake.html
+./target/release/ask --code "Write a Python function that reverses a string"
+./target/release/ask chat
+```
+
+Code requests use up to 2048 generated tokens in balanced mode or 1024 in low mode. Use --code to bypass keyword detection. --output implies code and creates a new file only after successful generation. The model does not choose the path. Review the file before using it. Basic HTML boundary checks cannot validate behavior. --preview shows the request without writing.
+
+Chat retains up to four recent exchanges in memory, dropping old context to fit the input budget. Use /clear to reset or /exit to leave. ASK does not write a chat log.

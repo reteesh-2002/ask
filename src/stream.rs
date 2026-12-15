@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub fn generate(body: &Value, buffer: bool) -> Result<(), String> {
+pub fn generate(body: &Value, buffer: bool) -> Result<String, String> {
     let mode = settings::load()?;
     let initial = (mode != Thermal::Off).then(settings::temperature).flatten();
     let mut temp = settings::check(mode, initial)?;
@@ -23,7 +23,11 @@ pub fn generate(body: &Value, buffer: bool) -> Result<(), String> {
             "--connect-timeout",
             "2",
             "--max-time",
-            "120",
+            if body["options"]["num_predict"].as_u64().unwrap_or(0) > 512 {
+                "420"
+            } else {
+                "120"
+            },
             "--max-filesize",
             "1048576",
             "-H",
@@ -57,7 +61,7 @@ pub fn generate(body: &Value, buffer: bool) -> Result<(), String> {
     } else {
         eprintln!("Untrusted model output. Review commands before running them.");
     }
-    let result = (|| -> Result<(), String> {
+    let result = (|| -> Result<String, String> {
         child
             .stdin
             .take()
@@ -112,10 +116,7 @@ pub fn generate(body: &Value, buffer: bool) -> Result<(), String> {
                     .map_err(|e| e.to_string())?;
             }
             if v["done"] == true {
-                if buffer && v["done_reason"] != "length" {
-                    print!("{answer}")
-                }
-                if !answer.ends_with('\n') {
+                if !buffer && !answer.ends_with('\n') {
                     println!()
                 }
                 if peak.is_empty() && !temp.is_empty() {
@@ -136,7 +137,7 @@ pub fn generate(body: &Value, buffer: bool) -> Result<(), String> {
                 if answer.trim().is_empty() {
                     return Err("Empty model response".into());
                 }
-                return Ok(());
+                return Ok(answer);
             }
             if tty {
                 eprint!(
@@ -153,9 +154,9 @@ pub fn generate(body: &Value, buffer: bool) -> Result<(), String> {
         }
     }
     let status = child.wait().map_err(|e| e.to_string())?;
-    result?;
+    let answer = result?;
     if !status.success() {
         return Err(format!("Ollama transfer failed ({status})"));
     }
-    Ok(())
+    Ok(answer)
 }

@@ -1,5 +1,8 @@
 # Task queue
 
+## ASK-020 — Coding and session chat
+Implemented in src/main.rs, src/stream.rs and src/workflow.rs. tests/workflow.rs verified new file, no overwrite, code budget, history and clear. Release build, Clippy and offline tests passed. First 1.7B attempt hit old timeout. After extending code timeout, 0.6B produced 820 tokens in 24s, sampled peak 94°C. Generated game had broken movement and restart. Separate authored examples/snake.html passed simulated growth, wall and restart checks. Browser play unverified.
+
 ## ASK-019 — Resource settings and terminal feedback
 Implemented in src/main.rs, src/settings.rs and src/stream.rs. README and project records updated. tests/resources.rs covers profiles, persistence, invalid thread input and local hints. Offline tests, release build and Clippy passed. One 0.6B low run confirmed 2048 context and 783 MB in ollama ps. Temporary 85°C check cancelled at a 93°C sample before an answer. No successful live low-mode answer verified.
 

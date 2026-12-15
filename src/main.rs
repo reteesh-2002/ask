@@ -1,5 +1,6 @@
 mod settings;
 mod stream;
+mod workflow;
 use serde_json::{Value, json};
 use std::{
     env,
@@ -10,6 +11,9 @@ const HELP: &str = "ask · local terminal assistant
 
   ask [OPTIONS] QUESTION
   command 2>&1 | ask --fix
+  ask chat        Session only · /clear or /exit
+  --code          Request complete source code
+  --output FILE   Save code to a new file only
   ask doctor | models | setup | settings
   ask settings model qwen3:0.6b | qwen3:1.7b
   ask settings thermal off|monitor|<°C>
@@ -82,6 +86,7 @@ fn run() -> Result<(), String> {
     if env::args().nth(1).as_deref() == Some("settings") {
         return settings::command(&args.skip(1).collect::<Vec<_>>());
     }
+    let mut output = None;
     let mut model = env::var("ASK_MODEL").unwrap_or_default();
     let (mut profile, mut threads) = (None, None);
     let (mut preview, mut context, mut mode, mut words) = (false, true, None, Vec::new());
@@ -105,7 +110,17 @@ fn run() -> Result<(), String> {
                     .filter(|n| !n.starts_with('-'))
                     .ok_or("Expected --model NAME")?
             }
-            "--fix" | "--cmd" | "--summarize" | "--explain" => {
+            "--output" => {
+                if output.is_some() {
+                    return Err("Only one output file allowed".into());
+                }
+                output = Some(
+                    args.next()
+                        .filter(|p| !p.starts_with('-'))
+                        .ok_or("Expected --output FILE")?,
+                );
+            }
+            "--code" | "--fix" | "--cmd" | "--summarize" | "--explain" => {
                 if mode.replace(a).is_some() {
                     return Err("Choose one action".into());
                 }
@@ -118,7 +133,11 @@ fn run() -> Result<(), String> {
             _ => words.push(a),
         }
     }
-    if mode.is_none() && !preview && words.len() == 1 {
+    if output.is_some() && mode.as_deref().is_some_and(|m| m != "--code") {
+        return Err("--output requires code mode".into());
+    }
+    let chat = words == ["chat"] && mode.is_none() && output.is_none() && !preview;
+    if output.is_none() && mode.is_none() && !preview && words.len() == 1 {
         let sub = words[0].as_str();
         if sub == "setup" {
             println!(
@@ -142,7 +161,7 @@ fn run() -> Result<(), String> {
         }
     }
     let mut bytes = Vec::new();
-    if !io::stdin().is_terminal() {
+    if !chat && !io::stdin().is_terminal() {
         io::stdin()
             .take(4001)
             .read_to_end(&mut bytes)
@@ -199,16 +218,25 @@ fn run() -> Result<(), String> {
     if model.is_empty() {
         model = settings::model()?;
     }
-    let body = json!({
+    let mut body = json!({
         "model":model,"system":system,
         "prompt":json!({"question":question,"stdin":input}).to_string(),
         "stream":true,"think":false,
         "keep_alive":if small{"30s"}else{"2m"},
         "options":{"num_thread":n,"num_ctx":if small{2048}else{4096},"num_predict":if small{256}else{512}}
     });
+    let code = output.is_some()
+        || mode.as_deref() == Some("--code")
+        || (mode.is_none() && workflow::coding(&question));
+    if code {
+        workflow::prepare(&mut body, &question, &input, output.as_deref());
+    }
     if preview {
         println!("{}", clean(&serde_json::to_string_pretty(&body).unwrap()));
         return Ok(());
+    }
+    if let Some(file) = &output {
+        workflow::check(file)?;
     }
     let tags = tags()?;
     if !local_models(&tags)?.contains(&model.as_str()) {
@@ -216,7 +244,17 @@ fn run() -> Result<(), String> {
             "Model {model} unavailable. Choose an exact local name from ask models."
         ));
     }
-    stream::generate(&body, mode.as_deref() == Some("--cmd"))
+    if chat {
+        return workflow::chat(body);
+    }
+    let cmd = mode.as_deref() == Some("--cmd");
+    let answer = stream::generate(&body, cmd || code)?;
+    if code {
+        workflow::deliver(&answer, output.as_deref())?
+    } else if cmd {
+        println!("{answer}")
+    }
+    Ok(())
 }
 fn main() -> ExitCode {
     match run() {

@@ -1,6 +1,6 @@
 # Project state
 
-ASK-019: Profiles and thread settings ready. Temporary guard cancelled low-mode test at 93°C.
+ASK-020: Code mode, new-file output and chat ready. Generated Snake had logic bugs. Separate reference in examples/snake.html.
 
 Desktop watcher ask-progress.path watches this file. Keep line 3 a short public milestone. No ChatGPT schedule. See research/models.md for estimated budgets and open checks.
 
