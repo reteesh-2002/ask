@@ -78,7 +78,7 @@ pub fn check(file: &str) -> Result<(), String> {
     }
     Ok(())
 }
-fn source(answer: &str) -> Result<&str, String> {
+pub(crate) fn source(answer: &str) -> Result<&str, String> {
     let raw = answer.trim();
     let code = if raw.starts_with("```") {
         raw.split_once('\n')
@@ -112,9 +112,9 @@ pub fn deliver(answer: &str, file: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 pub fn chat(base: Value) -> Result<(), String> {
-    let mut history = std::collections::VecDeque::new();
+    let mut history = std::collections::VecDeque::<[Value; 2]>::new();
     let mut stdin = io::stdin().lock();
-    eprintln!("Session only · /clear · /exit");
+    eprintln!("Session only · /help · /clear · /exit");
     loop {
         if stdin.is_terminal() {
             eprint!("you › ")
@@ -140,7 +140,45 @@ pub fn chat(base: Value) -> Result<(), String> {
                 eprintln!("Session cleared");
                 continue;
             }
+            _ if q.starts_with("/edit ") => {
+                if let Err(e) = crate::edit::run(&base, &q[6..], &mut stdin) {
+                    eprintln!("{}", clean(&e))
+                }
+                continue;
+            }
+            "/help" => {
+                println!(
+                    "/edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
+                );
+                continue;
+            }
+            _ if q.starts_with('/') => {
+                eprintln!("Unknown command. See /help");
+                continue;
+            }
             _ => {}
+        }
+        let lower = q.to_ascii_lowercase();
+        if matches!(lower.as_str(), "?" | "wtf") {
+            println!("What would you like me to clarify? For file edits, type /help.");
+            continue;
+        }
+        if matches!(
+            lower.as_str(),
+            "ypdate ir" | "update it" | "edit it" | "change it"
+        ) || ([
+            "update", "improve", "edit", "change", "modify", "fix", "redesign",
+        ]
+        .iter()
+        .any(|w| lower.contains(w))
+            && ["css", "html", "file", "@"]
+                .iter()
+                .any(|w| lower.contains(w)))
+        {
+            println!(
+                "Which file and change do you mean? Use /edit @snake.html improve contrast. No file changed."
+            );
+            continue;
         }
         let mut body = base.clone();
         let code = coding(q);
@@ -150,14 +188,48 @@ pub fn chat(base: Value) -> Result<(), String> {
         while !history.is_empty() && json!(history).to_string().len() + q.len() > 4000 {
             history.pop_front();
         }
-        if !history.is_empty() || !code {
-            body["prompt"] = json!(json!({"history":history,"question":q}).to_string())
+        let system = if code {
+            body["system"].clone()
+        } else {
+            json!(
+                "Reply directly and briefly in the user's language. Never narrate the conversation. Never claim file access. Avoid sudo. Ask for clarification if unsure."
+            )
+        };
+        let mut messages = vec![json!({"role":"system","content":system})];
+        for pair in &history {
+            messages.extend(pair.iter().cloned());
         }
-        let answer = stream::generate(&body, code)?;
+        let user = json!({"role":"user","content":q});
+        messages.push(user.clone());
+        body.as_object_mut().unwrap().remove("prompt");
+        body.as_object_mut().unwrap().remove("system");
+        body["messages"] = json!(messages);
+        let answer = match stream::generate(&body, true) {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("{}", clean(&e));
+                continue;
+            }
+        };
+        if answer.contains("<think>")
+            || answer.contains("</think>")
+            || (!code
+                && answer
+                    .split_whitespace()
+                    .any(|w| w.trim_matches('`') == "sudo"))
+        {
+            eprintln!("Reply withheld. Please clarify your request.");
+            continue;
+        }
         if code {
-            deliver(&answer, None)?
+            if let Err(e) = deliver(&answer, None) {
+                eprintln!("{e}");
+                continue;
+            }
+        } else {
+            println!("{answer}")
         }
-        history.push_back(json!({"user":q,"assistant":answer}));
+        history.push_back([user, json!({"role":"assistant","content":answer})]);
         if history.len() > 4 {
             history.pop_front();
         }

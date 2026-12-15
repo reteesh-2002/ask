@@ -1,3 +1,4 @@
+mod edit;
 mod settings;
 mod stream;
 mod workflow;

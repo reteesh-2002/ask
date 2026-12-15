@@ -34,7 +34,11 @@ pub fn generate(body: &Value, buffer: bool) -> Result<String, String> {
             "Content-Type: application/json",
             "--data-binary",
             "@-",
-            "http://127.0.0.1:11434/api/generate",
+            if body["messages"].is_array() {
+                "http://127.0.0.1:11434/api/chat"
+            } else {
+                "http://127.0.0.1:11434/api/generate"
+            },
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -103,7 +107,12 @@ pub fn generate(body: &Value, buffer: bool) -> Result<String, String> {
             if let Some(e) = v["error"].as_str() {
                 return Err(clean(e));
             }
-            let part = clean(v["response"].as_str().unwrap_or(""));
+            let visible = if body["messages"].is_array() {
+                &v["message"]["content"]
+            } else {
+                &v["response"]
+            };
+            let part = clean(visible.as_str().unwrap_or(""));
             bytes += part.len();
             if tty {
                 eprint!("\x1b[K")

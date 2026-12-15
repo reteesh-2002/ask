@@ -1,5 +1,7 @@
 # Decision register
 
+2026-12-16 — ASK-021 preview uses native chat messages, buffered replies, explicit /edit, whole-block CSS preview and interactive confirmation. Linux-only file checks. No general HTML parser. Concurrent modification during the final rename window remains possible. Retain user model selection despite inconsistent recall.
+
 2026-12-16 — ASK-021 planning. Adopt sequential hybrid handoffs, one writer per file. AGY identified malformed output, path escape, stale edits and context overflow. Extend its standalone CSS suggestion to one embedded style block because the reported game uses inline CSS. Retain create-only --output. Explicit editing and approval are separate from chat. These are proposed behaviors pending implementation.
 
 2026-12-16 — Code requests buffer one source file. Explicit --output creates new paths only. No generated code execution. Chat retains up to four exchanges in memory. HTML boundary checks cannot establish behavior.

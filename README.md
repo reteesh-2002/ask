@@ -43,3 +43,9 @@ Bare permission-denied errors with --fix receive a local clarification without i
 Code requests use up to 2048 generated tokens in balanced mode or 1024 in low mode. Use --code to bypass keyword detection. --output implies code and creates a new file only after successful generation. The model does not choose the path. Review the file before using it. Basic HTML boundary checks cannot validate behavior. --preview shows the request without writing.
 
 Chat retains up to four recent exchanges in memory, dropping old context to fit the input budget. Use /clear to reset or /exit to leave. ASK does not write a chat log.
+
+### Reviewed CSS editing (Linux preview)
+
+Start `./target/release/ask chat` from the project folder. Use `/edit @snake.html improve contrast and center the score`. Only this explicit command reads a file. Use one relative path without spaces, hidden components or links. Supports simple flat CSS or one plain HTML style block. Only the CSS and request go to local Ollama. CSS cannot redraw canvas graphics.
+
+Review the whole replacement. Enter lowercase y to apply, or press Enter to discard. Piped sessions only preview. A sibling .ask-backup preserves the original and blocks repeat writes until you move it. Compare that copy before restoring. Avoid concurrent edits. The last file check and rename are separate operations. Validation is heuristic. Oversized input, comments, imports, nested rules and selector changes may be rejected. Chat replies are buffered for checks. Use /help for commands.
