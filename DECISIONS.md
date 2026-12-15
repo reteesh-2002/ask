@@ -1,5 +1,7 @@
 # Decision register
 
+2026-12-15 — Owner limits current laptop tests to qwen3:0.6b and qwen3:1.7b for resource headroom. Larger models are deferred. This is a scope choice, not a measured hardware limit.
+
 ## 2026-12-15 — Early test preview
 Owner requested building now. Temporarily use curl and cached serde_json for buffered loopback requests, explicit model selection and fail-closed oversized input. Revisit native HTTP, streaming, trimming and command detection in ASK-004. No default model or benchmark result inferred.
 

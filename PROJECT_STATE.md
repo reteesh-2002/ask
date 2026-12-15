@@ -1,6 +1,6 @@
 # Project state
 
-ASK-002 shortlist ready. Awaiting approval for Qwen3 1.7B (1.4 GB) and two local tests.
+ASK-016 limited to Qwen3 0.6B and 1.7B. Awaiting download and test approval.
 
 Desktop watcher ask-progress.path watches this file. Keep line 3 a short public milestone. No ChatGPT schedule. See research/models.md for estimated budgets and open checks.
 

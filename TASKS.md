@@ -1,6 +1,7 @@
 # Task queue
 
 ## ASK-016 — First live local answer and progress updates
+Test only qwen3:0.6b and qwen3:1.7b, one at a time. Repeat both cases for each.
 Status: open. Codex coordinates ASK-002 and ASK-011. Update TASKS.md and PROJECT_STATE.md at each milestone and report changes, blockers and next steps in the active chat.
 
 - [x] User verified offline JSON previews for a question and a piped error.
