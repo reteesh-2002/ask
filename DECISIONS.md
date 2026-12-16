@@ -1,5 +1,9 @@
 # Decision register
 
+## ASK-036 · Rust desktop
+
+Owner approved Cargo downloads for Iced. Keep a separate locked Rust crate with software rendering, X11 and Wayland. Read Noctalia GTK color definitions without executing CSS or editing the desktop. Use a neutral startup fallback and retain the last complete palette across rewrites. Preserve the CLI as the sole request dispatcher. This supersedes the GTK prototype.
+
 ## ASK-031 through ASK-035 preview
 
 Keep the scriptable models list stable and expose detail through inventory. Retain the current router pending paired live evidence. Restrict planner steps to typed operations. Use attributed extracts for explicit HTTPS requests and a foreground scheduler for built-in reports. Use installed GTK 4 and PyGObject for a separate desktop prototype because the planned Rust GUI stacks were unavailable offline. The prototype reuses the private CLI through argument arrays and closed stdin. Software rendering reduced measured Xvfb RSS. Toolkit selection remains open.

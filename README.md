@@ -19,7 +19,9 @@ Web access requires starting chat with `ASK_WEB=1` and confirming each `/web URL
 
 Use `ask tasks add ram 18:00` to save a daily report after approval. Run `ask tasks watch` in a terminal to print due reports there. Ctrl-C stops the worker. Inspect with `ask tasks list`, pause with `ask tasks pause ram` or remove with `ask tasks delete ram`. Disk and battery reports are also available.
 
-Run `python3 -B desktop/ask.py` with GTK 4 and PyGObject installed. Each prompt invokes the release CLI independently in private mode. Use the terminal for interactive approvals and slash commands. Test without a model using `xvfb-run -a python3 -B desktop/smoke.py`.
+Build the Rust desktop with `cargo build --release --locked --manifest-path desktop/Cargo.toml` after building the release CLI. Launch `./desktop/target/release/ask-desktop` from this checkout. Each question invokes the CLI independently in private mode. Use the terminal for interactive approvals and slash commands. Run desktop tests with `cargo test --manifest-path desktop/Cargo.toml`.
+
+The desktop reads `$XDG_CONFIG_HOME/gtk-4.0/noctalia.css` (default `~/.config/gtk-4.0/noctalia.css`) every 700 ms. Wallpaper changes appear when Noctalia updates that file. On incomplete updates it retains the last valid palette. At startup it uses a neutral fallback if the file is unavailable.
 
 ### New HTML projects in chat
 

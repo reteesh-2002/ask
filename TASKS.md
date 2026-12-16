@@ -1,12 +1,17 @@
 # Task queue
 
+## ASK-036 · Rust desktop
+
+- [x] Replace the GTK prototype with Iced, follow the generated Noctalia palette and verify hot reload, compact layout and cancellation.
+- [ ] Verify native Wayland on Hyprland and replay full permission parity against the Rust window.
+
 ## ASK-031 through ASK-035 — [Five-phase plan](ASK-031-035.md)
 
 - [ ] ASK-031 — Inventory, route preview and settings menu available. Benchmark dry run covered 60 combinations. Add warm trials, RSS, swap, percentile reporting and paired live evaluation.
 - [ ] ASK-032 — Bounded search, selection, summary, app and stats plans available. Expand shared tool results and measure model proposals against direct routing.
 - [ ] ASK-033 — Opt-in cited excerpts available. Extend transport failure tests and evaluate evidence-based summaries. No public fetch tested.
 - [ ] ASK-034 — Foreground worker and read-only reports available. Extend restart, timezone and missed-run tests.
-- [ ] ASK-035 — GTK preview available. Compare toolkit candidates, test real Wayland, measure streaming input latency and broaden permission parity tests.
+- [ ] ASK-035 — Iced replaced GTK in ASK-036. Compare runtime measurements, test real Wayland, measure streaming input latency and broaden permission parity tests.
 
 ## ASK-030 — Chat project preview
 

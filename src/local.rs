@@ -3,6 +3,7 @@ use std::{
     path::PathBuf,
 };
 pub enum Tool<'a> {
+    Weather,
     Find(&'a str),
     App(&'a str),
     Open(&'a str),
@@ -13,6 +14,29 @@ pub enum Tool<'a> {
 pub fn parse<'a>(q: &'a str, previous: Option<&'a str>) -> Option<Tool<'a>> {
     let text = q.trim().strip_prefix('/').unwrap_or(q.trim());
     let lower = text.trim_end_matches('?').to_ascii_lowercase();
+    if [
+        "weather",
+        "wather",
+        "find me current weather",
+        "find me the weather",
+        "what is the weather",
+        "what's the weather",
+        "what is weather",
+        "what is wather",
+        "current weather",
+        "show me the weather",
+    ]
+    .iter()
+    .any(|prefix| {
+        lower.strip_prefix(prefix).is_some_and(|tail| {
+            tail.is_empty()
+                || tail.starts_with(" in ")
+                || tail.starts_with(" for ")
+                || matches!(tail, " now" | " today" | " right now")
+        })
+    }) {
+        return Some(Tool::Weather);
+    }
     match lower.as_str() {
         "topmem raw" => return Some(Tool::Raw),
         "topmem"
@@ -51,6 +75,7 @@ pub fn parse<'a>(q: &'a str, previous: Option<&'a str>) -> Option<Tool<'a>> {
 impl Tool<'_> {
     pub fn preview(&self) -> String {
         let (key, value) = match self {
+            Self::Weather => ("weather unavailable", ""),
             Self::Find(v) => ("find", *v),
             Self::App(v) => ("application", *v),
             Self::Open(v) => ("open", *v),
@@ -68,6 +93,9 @@ impl Tool<'_> {
             return Ok(self.preview());
         }
         match self {
+            Self::Weather => {
+                Ok("I can’t check live weather here. No weather provider is connected.".into())
+            }
             Self::Memory => Ok(crate::memory::report(crate::memory::View::Grouped)),
             Self::Raw => Ok(crate::memory::report(crate::memory::View::Raw)),
             Self::LastError => Ok(concat!(
@@ -175,4 +203,15 @@ impl Search {
             self.display()
         }))
     }
+}
+
+#[test]
+fn weather_is_not_a_filename_or_a_model_guess() {
+    for q in ["find me current weather in chennai", "what is wather now"] {
+        assert!(matches!(parse(q, None), Some(Tool::Weather)));
+    }
+    assert!(matches!(
+        parse("find weather.csv", None),
+        Some(Tool::Find(_))
+    ));
 }

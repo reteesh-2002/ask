@@ -1,0 +1,11 @@
+[package]
+name="ask-desktop"
+version="0.1.0"
+edition="2024"
+
+[dependencies]
+iced={version="0.14",default-features=false,features=["tiny-skia","wayland","x11","tokio","markdown","highlighter","svg","crisp"]}
+libc="0.2"
+
+[profile.dev]
+debug=0

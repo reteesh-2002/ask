@@ -1,6 +1,6 @@
 # ask — product and technical plan
 
-The CLI and desktop previews are available. See README.md for commands and PROJECT_STATE.md for measured limits. The larger evaluation and PDF review remain open.
+The CLI and Rust Iced desktop previews are available. ASK-036 replaces the early GTK prototype. See README.md for commands and PROJECT_STATE.md for measured limits. The larger evaluation and PDF review remain open.
 
 ## Current five phases
 

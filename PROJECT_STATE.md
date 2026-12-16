@@ -1,5 +1,11 @@
 # Project state
 
+## ASK-036 · Rust desktop
+
+The Iced release replaces the Python desktop. See README.md for launch instructions. Two sandboxed AGY text reviews covered palette test cases and process cancellation. Codex implemented the Rust changes. No AGY skill use was reported. Xvfb verified a live switch to a synthetic light palette, a malformed rewrite, compact resizing and a local stats request. The two weather prompts from the screenshot now explain that live weather is unavailable. No web service was added. Native Wayland testing remains open.
+
+## Prior previews
+
 ASK-031 through ASK-035 have local preview builds. See TASKS.md for remaining acceptance work.
 
 Seven sandboxed AGY sessions supplied drafts for inventory, benchmark, plan grammar, web extraction, schedule timing, desktop styling and subprocess handling. Codex integrated and verified the changes. No individual AGY skill invocation was verified.
