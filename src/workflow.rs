@@ -166,6 +166,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
         crate::preferences::effective("style").map(|p| p.0)
     };
     let mut reading = None;
+    let mut search: Option<crate::local::Search> = None;
     let mut piped_open = false;
     let mut package: Option<String> = None;
     let mut local_reads = 0;
@@ -200,6 +201,41 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             continue;
         }
         let previous_package = package.take();
+        if let Some(path) = q.strip_prefix("/digest @") {
+            reading = None;
+            search = None;
+            turns += 1;
+            match crate::digest::run(&base, path) {
+                Ok(s) => println!("{}", clean(&s)),
+                Err(e) => {
+                    failures += 1;
+                    eprintln!("{}", clean(&e))
+                }
+            }
+            continue;
+        }
+        if let Some(mut last_search) = search.take()
+            && let Some(response) = last_search.follow(q)
+        {
+            local_reads += 1;
+            match response {
+                Ok(v) => println!("{}", clean(&v)),
+                Err(e) => eprintln!("{}", clean(&e)),
+            }
+            search = Some(last_search);
+            continue;
+        }
+        if matches!(
+            q,
+            "show the second one"
+                | "show the first one"
+                | "search again"
+                | "try CV instead"
+                | "search Documents too"
+        ) {
+            println!("Which search? Start with /find NAME.");
+            continue;
+        }
         if matches!(
             q.split_whitespace().next(),
             Some("/remember" | "/memory" | "/forget")
@@ -230,6 +266,16 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
         if let Some(tool) = crate::local::parse(q, previous_package.as_deref()) {
             reading = None;
             local_reads += 1;
+            if let crate::local::Tool::Find(query) = &tool {
+                match crate::local::Search::new(query) {
+                    Ok(s) => {
+                        println!("{}", clean(&s.display()));
+                        search = Some(s);
+                    }
+                    Err(e) => eprintln!("{}", clean(&e)),
+                }
+                continue;
+            }
             if let crate::local::Tool::App(name) = &tool {
                 package = Some(name.to_string());
             }
@@ -314,7 +360,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             _ if q.starts_with("/edit ") || summary.is_some() || measure_request.is_some() => {}
             "/help" => {
                 println!(
-                    "/memory · /remember · /forget\n/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
+                    "/memory · /remember · /forget\n/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /digest @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
                 );
                 continue;
             }

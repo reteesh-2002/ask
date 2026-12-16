@@ -76,32 +76,100 @@ impl Tool<'_> {
                 .unwrap_or_else(|| format!("No matching desktop application for {name}."))),
             Self::Open("") => Ok("Which application? Use /open NAME.".into()),
             Self::Open(name) => crate::apps::open(name, input),
-            Self::Find(query) => find(query),
+            Self::Find(query) => Search::new(query).map(|s| s.display()),
         }
     }
 }
 
-fn find(query: &str) -> Result<String, String> {
-    let mut root = PathBuf::from(".");
-    let mut needle = query.strip_prefix("my ").unwrap_or(query);
-    if let Some((term, folder)) = needle.rsplit_once(" in ") {
-        let folder=match folder.to_ascii_lowercase().as_str(){
+pub struct Search {
+    root: PathBuf,
+    needle: String,
+    results: crate::search::Results,
+}
+impl Search {
+    pub fn new(query: &str) -> Result<Self, String> {
+        let mut root = PathBuf::from(".");
+        let mut needle = query.strip_prefix("my ").unwrap_or(query);
+        if let Some((term, folder)) = needle.rsplit_once(" in ") {
+            let folder=match folder.to_ascii_lowercase().as_str(){
             "downloads"=>"Downloads",
             "documents"=>"Documents",
             "desktop"=>"Desktop",
             _=>return Err("Use Downloads, Documents or Desktop, or omit the folder for the current directory.".into())
         };
-        root = PathBuf::from(std::env::var_os("HOME").ok_or("HOME unavailable")?).join(folder);
-        needle = term;
+            root = PathBuf::from(std::env::var_os("HOME").ok_or("HOME unavailable")?).join(folder);
+            needle = term;
+        }
+        Self::run(root, needle)
     }
-    let matches = crate::search::find(&root, needle)?;
-    let results = if matches.is_empty() {
-        "No matches in the scanned entries."
-    } else {
-        &matches
-    };
-    Ok(format!(
-        "{} · up to 20 matches, 4 levels, 3000 entries\n{results}",
-        root.display()
-    ))
+    fn run(root: PathBuf, needle: &str) -> Result<Self, String> {
+        let results = crate::search::find(&root, needle)?;
+        Ok(Self {
+            root,
+            needle: needle.to_string(),
+            results,
+        })
+    }
+    pub fn display(&self) -> String {
+        let r = &self.results;
+        let mut text = format!(
+            "{} · up to 20 matches, 4 levels, 3000 entries",
+            self.root.display()
+        );
+        if r.limited {
+            text.push_str(" · truncated")
+        }
+        if r.skipped > 0 {
+            text.push_str(&format!(" · {} unreadable", r.skipped))
+        }
+        if r.paths.is_empty() {
+            text.push_str(
+                "\nNo matches in scanned entries. Try another folder with ‘search Documents too’.",
+            );
+        }
+        for (i, p) in r.paths.iter().enumerate() {
+            text.push_str(&format!("\n{}. {p}", i + 1))
+        }
+        text
+    }
+    pub fn follow(&mut self, q: &str) -> Option<Result<String, String>> {
+        let lower = q.trim_end_matches('?').to_ascii_lowercase();
+        if let Some(n) = lower
+            .strip_prefix("show ")
+            .map(|s| s.strip_prefix("the ").unwrap_or(s))
+        {
+            let i = match n {
+                "first" | "first one" => 1,
+                "second" | "second one" => 2,
+                "third" | "third one" => 3,
+                _ => n.parse::<usize>().ok()?,
+            };
+            return Some(
+                self.results
+                    .paths
+                    .get(i.checked_sub(1)?)
+                    .map(|p| format!("Result {i} · {}", self.root.join(p).display()))
+                    .ok_or_else(|| "No such search result.".into()),
+            );
+        }
+        let result = if let Some(term) = lower
+            .strip_prefix("try ")
+            .and_then(|v| v.strip_suffix(" instead"))
+        {
+            Self::run(self.root.clone(), term)
+        } else if let Some(folder) = lower
+            .strip_prefix("search ")
+            .and_then(|v| v.strip_suffix(" too"))
+        {
+            Self::new(&format!("{} in {folder}", self.needle))
+        } else if lower == "search again" {
+            Self::run(self.root.clone(), &self.needle)
+        } else {
+            return None;
+        };
+        Some(result.map(|s| {
+            *self = s;
+            self.display()
+        }))
+    }
 }

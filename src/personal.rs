@@ -70,7 +70,7 @@ impl Action<'_> {
         }
     }
 }
-pub fn summary(body: &mut Value, path: &str) -> Result<(), String> {
+pub fn document(path: &str) -> Result<String, String> {
     if !matches!(
         path.rsplit_once('.').map(|(_, ext)| ext),
         Some("txt" | "md" | "log" | "rst" | "csv")
@@ -80,6 +80,10 @@ pub fn summary(body: &mut Value, path: &str) -> Result<(), String> {
         );
     }
     let (text, ..) = edit::read(std::path::Path::new(path))?;
+    Ok(text)
+}
+pub fn summary(body: &mut Value, path: &str) -> Result<(), String> {
+    let text = document(path)?;
     let limit = if body["options"]["num_ctx"] == 2048 {
         1400
     } else {

@@ -7,7 +7,13 @@ const MAX_ENTRIES: usize = 3000;
 const MAX_DEPTH: usize = 4;
 const MAX_RESULTS: usize = 20;
 
-pub fn find(root: &std::path::Path, needle: &str) -> Result<String, String> {
+pub struct Results {
+    pub paths: Vec<String>,
+    pub limited: bool,
+    pub skipped: usize,
+}
+pub fn find(root: &std::path::Path, needle: &str) -> Result<Results, String> {
+    let mut skipped = 0;
     if needle.is_empty() || needle.chars().any(char::is_control) {
         return Err("Provide a filename or part of a name".into());
     }
@@ -27,14 +33,22 @@ pub fn find(root: &std::path::Path, needle: &str) -> Result<String, String> {
             if depth == 0 {
                 return Err("cannot read root".into());
             }
+            skipped += 1;
             continue;
         };
-        for entry in rd.flatten() {
+        for entry in rd {
+            let Ok(entry) = entry else {
+                skipped += 1;
+                continue;
+            };
             visited += 1;
             if visited > MAX_ENTRIES {
                 break 'bfs;
             }
-            let Ok(ft) = entry.file_type() else { continue };
+            let Ok(ft) = entry.file_type() else {
+                skipped += 1;
+                continue;
+            };
             if ft.is_symlink() {
                 continue;
             }
@@ -47,8 +61,8 @@ pub fn find(root: &std::path::Path, needle: &str) -> Result<String, String> {
             } else {
                 rel_dir.join(&name)
             };
-            if name.to_lowercase().contains(&needle) {
-                matches.push(rel.to_string_lossy().into_owned());
+            if let Some(score) = crate::rank::score(&name, &needle) {
+                matches.push((score, rel.to_string_lossy().into_owned()));
             }
             if ft.is_dir() && depth + 1 < MAX_DEPTH {
                 queue.push_back((entry.path(), rel, depth + 1));
@@ -57,8 +71,16 @@ pub fn find(root: &std::path::Path, needle: &str) -> Result<String, String> {
     }
 
     matches.sort();
-    matches.truncate(MAX_RESULTS);
-    Ok(matches.join("\n"))
+    let limited = visited > MAX_ENTRIES || matches.len() > MAX_RESULTS;
+    Ok(Results {
+        limited,
+        skipped,
+        paths: matches
+            .into_iter()
+            .take(MAX_RESULTS)
+            .map(|(_, p)| p)
+            .collect(),
+    })
 }
 
 #[cfg(test)]
@@ -96,15 +118,17 @@ mod tests {
         fs::write(t.0.join("Sub/a/b/c/hit5.txt"), b"").unwrap();
         fs::create_dir_all(t.0.join("HitDir")).unwrap();
         for i in 0..25 {
-            fs::write(t.0.join(format!("hit_{i:02}.txt")), b"").unwrap();
+            fs::write(t.0.join(format!("filehit_{i:02}.txt")), b"").unwrap();
         }
         #[cfg(unix)]
         let _ = std::os::unix::fs::symlink(t.0.join("HitDir"), t.0.join("Hit_sym"));
 
         let res = find(&t.0, "HIT").unwrap();
-        let lines: Vec<_> = res.lines().collect();
+        let lines: Vec<_> = res.paths.iter().map(String::as_str).collect();
         assert_eq!(lines.len(), 20);
-        assert!(lines.windows(2).all(|w| w[0] <= w[1]));
+        assert!(res.limited);
+        assert_eq!(&lines[..2], &["HitDir", "Sub/a/b/HIT4.txt"]);
+        assert!(lines[2..].windows(2).all(|w| w[0] <= w[1]));
         assert!(lines.contains(&"HitDir"));
         assert!(lines.contains(&"Sub/a/b/HIT4.txt"));
         assert!(!lines.iter().any(|l| {
@@ -121,8 +145,13 @@ mod tests {
             fs::write(t.0.join(format!("f_{i:04}")), b"").unwrap();
         }
         let res = find(&t.0, "f_").unwrap();
-        assert_eq!(res.lines().count(), 20);
-        assert!(!res.lines().any(|l| l == "Sub/f_deep"));
+        assert_eq!(res.paths.len(), 20);
+        assert!(
+            !res.paths
+                .iter()
+                .map(String::as_str)
+                .any(|l| l == "Sub/f_deep")
+        );
         assert!(find(&t.0, "").is_err());
         assert!(find(&t.0, "a\nb").is_err());
         assert!(find(&t.0.join("missing"), "a").is_err());

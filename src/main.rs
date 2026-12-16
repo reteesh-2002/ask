@@ -1,5 +1,6 @@
 mod apps;
 mod desktop;
+mod digest;
 mod edit;
 mod group;
 mod intent;
@@ -8,6 +9,7 @@ mod memory;
 mod packages;
 mod personal;
 mod preferences;
+mod rank;
 mod readings;
 mod schema;
 mod search;
