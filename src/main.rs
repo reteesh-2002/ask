@@ -7,6 +7,7 @@ mod local;
 mod memory;
 mod packages;
 mod personal;
+mod preferences;
 mod readings;
 mod schema;
 mod search;
@@ -44,7 +45,7 @@ const HELP: &str = "ask · local terminal assistant
   --no-context    Omit OS and architecture
   --profile NAME  low (one thread) or balanced (default)
   --threads N     Balanced inference threads (auto uses up to two)
-  --preview       Show request locally, without inference
+  --private       Ignore chat preferences and disable saving them\n  --preview       Show request locally, without inference
   -h, --help      Show usage
   -V, --version   Show version
 
@@ -154,6 +155,7 @@ fn run() -> Result<(), String> {
     if env::args().nth(1).as_deref() == Some("settings") {
         return settings::command(&args.skip(1).collect::<Vec<_>>());
     }
+    let mut private = false;
     let mut output = None;
     let mut model = env::var("ASK_MODEL").unwrap_or_default();
     let mut source = if model.is_empty() {
@@ -173,6 +175,7 @@ fn run() -> Result<(), String> {
                 println!("ask {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
             }
+            "--private" => private = true,
             "--preview" => preview = true,
             "--profile" => profile = Some(args.next().ok_or("Expected --profile low|balanced")?),
             "--threads" => threads = Some(args.next().ok_or("Expected --threads N")?),
@@ -324,6 +327,14 @@ fn run() -> Result<(), String> {
             env::consts::ARCH
         ));
     }
+    if chat
+        && !private
+        && model.is_empty()
+        && let Some((saved, scope)) = preferences::effective("model")
+    {
+        model = saved;
+        source = scope;
+    }
     if model.is_empty() {
         model = settings::model()?;
     }
@@ -348,7 +359,7 @@ fn run() -> Result<(), String> {
         workflow::prepare(&mut body, &question, &input, output.as_deref());
     }
     if chat && !preview {
-        return workflow::chat(body, source, context);
+        return workflow::chat(body, source, context, private);
     }
     route(
         &mut body,

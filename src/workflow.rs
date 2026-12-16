@@ -156,10 +156,15 @@ fn measure(mut body: Value, request: &str) -> Result<&'static str, String> {
     }
     Ok(tool)
 }
-pub fn chat(mut base: Value, mut source: &str, context: bool) -> Result<(), String> {
+pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> Result<(), String> {
     let (mut turns, mut failures, mut switches) = (0, 0, 0);
     let start = std::time::Instant::now();
     let mut last = Value::Null;
+    let mut style = if private {
+        None
+    } else {
+        crate::preferences::effective("style").map(|p| p.0)
+    };
     let mut reading = None;
     let mut piped_open = false;
     let mut package: Option<String> = None;
@@ -195,6 +200,22 @@ pub fn chat(mut base: Value, mut source: &str, context: bool) -> Result<(), Stri
             continue;
         }
         let previous_package = package.take();
+        if matches!(
+            q.split_whitespace().next(),
+            Some("/remember" | "/memory" | "/forget")
+        ) {
+            reading = None;
+            match crate::preferences::command(q, private) {
+                Ok(msg) => {
+                    println!("{}", clean(&msg));
+                    if !private {
+                        style = crate::preferences::effective("style").map(|p| p.0)
+                    }
+                }
+                Err(e) => eprintln!("{}", clean(&e)),
+            }
+            continue;
+        }
         if matches!(q, "/analyze ram" | "/analyze memory") {
             reading = None;
             turns += 1;
@@ -293,7 +314,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool) -> Result<(), Stri
             _ if q.starts_with("/edit ") || summary.is_some() || measure_request.is_some() => {}
             "/help" => {
                 println!(
-                    "/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
+                    "/memory · /remember · /forget\n/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
                 );
                 continue;
             }
@@ -397,6 +418,17 @@ pub fn chat(mut base: Value, mut source: &str, context: bool) -> Result<(), Stri
             json!(
                 "Reply directly and briefly in the user's language. Never narrate the conversation. Never claim file access or invent machine readings. For live system information suggest /stats or /measure. Avoid sudo. Ask for clarification if unsure."
             )
+        };
+        let system = if !code && let Some(style) = &style {
+            json!(format!(
+                "{} Follow this response style: {style}.",
+                system
+                    .as_str()
+                    .unwrap_or_default()
+                    .replace(" and briefly", "")
+            ))
+        } else {
+            system
         };
         let mut messages = vec![json!({"role":"system","content":system})];
         for pair in &history {

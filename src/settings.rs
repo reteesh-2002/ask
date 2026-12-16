@@ -6,7 +6,7 @@ pub enum Thermal {
     Monitor,
     Stop(u32),
 }
-fn path() -> Result<PathBuf, String> {
+pub(crate) fn path() -> Result<PathBuf, String> {
     let root = env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
@@ -34,7 +34,7 @@ pub fn load() -> Result<Thermal, String> {
     }
 }
 pub const DEFAULT: &str = "qwen3:0.6b";
-fn validate_model(value: &str) -> Result<&str, String> {
+pub(crate) fn validate_model(value: &str) -> Result<&str, String> {
     if value.is_empty()
         || value.len() > 200
         || value.to_ascii_lowercase().contains("cloud")
