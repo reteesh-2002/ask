@@ -1,5 +1,7 @@
 # ask — product and technical plan
 
+The three-phase preview is available. See README.md for commands and PROJECT_STATE.md for measured limits. The larger evaluation and PDF review remain open.
+
 ## Next three phases
 
 [ASK-027.5 through ASK-029](ASK-027.5-029.md) covers local reasoning, optional memory and document intelligence. Prepare independent tests in parallel and integrate in dependency order.

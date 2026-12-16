@@ -1,5 +1,7 @@
 # Decision register
 
+ASK-027.5 through ASK-029 — Local observations are rendered from Rust. The optional model chooses a bounded action or source-line references only. Explicit style and model preferences are the only new persistent memory. Keep search references session-local. PDF extraction and a larger routing comparison remain separate.
+
 ASK-027 — Local commands do not use model output as launch targets. Only one exact, protected system desktop entry may be passed to gio after a fresh terminal y. Other sources are discovery-only. Search filenames rather than file contents. Expose only current-user process names and RSS on explicit request. Do not inspect shell history.
 
 ASK-026 — Use a transient systemd user unit on localhost for on-demand startup. Only retry a failed connection once. Leave existing servers alone. Query pacman with a validated argument and no shell. Summaries require an explicit path, use the guarded workspace reader and never enter conversation history. Chat styling respects NO_COLOR and plain-text pipes.

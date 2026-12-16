@@ -20,7 +20,7 @@ pub fn find(root: &std::path::Path, needle: &str) -> Result<Results, String> {
     if root.is_symlink() || !root.is_dir() {
         return Err("root is not a directory".into());
     }
-    let needle = needle.to_lowercase();
+    let needle = needle.trim();
     let mut queue = VecDeque::from([(root.to_path_buf(), PathBuf::new(), 0usize)]);
     let mut matches = Vec::new();
     let mut visited = 0usize;
@@ -61,7 +61,7 @@ pub fn find(root: &std::path::Path, needle: &str) -> Result<Results, String> {
             } else {
                 rel_dir.join(&name)
             };
-            if let Some(score) = crate::rank::score(&name, &needle) {
+            if let Some(score) = crate::rank::score(&name, needle) {
                 matches.push((score, rel.to_string_lossy().into_owned()));
             }
             if ft.is_dir() && depth + 1 < MAX_DEPTH {

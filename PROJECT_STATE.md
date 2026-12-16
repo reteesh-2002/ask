@@ -1,8 +1,10 @@
 # Project state
 
-ASK-027.5, ASK-028 and ASK-029 planned. ASK-027 remains the current preview.
+ASK-027.5 to ASK-029 preview built · 55 tests passed · local commits only.
 
-Planning only. See ASK-027.5-029.md. Git main has no configured remote or upstream. The latest local commit is 02cbf62 and subsequent preview work is uncommitted.
+Baseline 65b56dd, grouped memory 00525f1, preferences be2253c and ranked search with line digests c6670f8. Three parallel sandboxed AGY sessions supplied grouping, storage and ranking drafts. Codex integrated, tested and refined them. No remote configured. Personal files and generated results remain untracked.
+
+Granite selected five verified source lines over two synthetic CSV chunks. Offline RAM fallback passed. In a four-request synthetic advisory probe Granite selected windows twice, even for a single process, while Qwen chose inspect twice. The validator rejects inapplicable choices and the revised schema excludes windows for single processes. The sample is too small to change defaults. No PDF runtime support or automated routing promotion.
 
 ASK-027 preview built · 49 tests passed · local app discovery, file search and process memory.
 

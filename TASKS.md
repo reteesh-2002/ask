@@ -1,5 +1,12 @@
 # Task queue
 
+## Three-phase preview verified
+
+- [x] Local baseline, three AGY handoffs and independent release tests.
+- [x] Opt-in scoped style and model preferences, private bypass, deletion and corruption handling.
+- [x] Search rank, scope, session follow-ups and bounded document excerpts with verified physical line numbers.
+- [ ] Expand typed evidence and held-out evaluations beyond RSS. Evaluate PDF page extraction separately. No automatic AI analysis by default.
+
 ## Next three phases — [Implementation plan](ASK-027.5-029.md)
 
 - [ ] ASK-027.5 — Baseline transcripts, typed results, grouped RSS and validated local reasoning.

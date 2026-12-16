@@ -172,7 +172,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
     let mut local_reads = 0;
     let mut history = std::collections::VecDeque::<[Value; 2]>::new();
     let mut stdin = io::stdin().lock();
-    eprintln!("Session only · /help for tools · /model · /stats · /clear · /exit");
+    eprintln!("Chat history in memory only · /help · /model · /stats · /clear · /exit");
     loop {
         if stdin.is_terminal() {
             eprint!("{}", crate::ui::prompt())

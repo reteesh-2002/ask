@@ -1,5 +1,26 @@
 # ask · Rust CLI preview
 
+### Three-phase preview
+
+Start `./target/release/ask chat --model auto` and try these lines individually.
+
+```text
+what's consuming my RAM?
+/topmem raw
+/analyze ram
+find resume in Downloads
+show the second one
+try CV instead
+search Documents too
+/memory
+```
+
+RAM totals group your visible processes by reported name. Shared memory can overlap and unrelated programs can share names. Only /analyze ram asks the model to choose a next step using anonymous group sizes, RSS and available percentage. Rust supplies the wording and measured values.
+
+The search follows the last query in memory. “Show” prints a result path only. Search ignores hidden files and symlinks, recognizes CV and résumé, and ranks backups last. Use /clear to drop chat context. For a separate source-line digest use `/digest @notes.csv` with an explicit workspace path. Up to six chunks of 50 physical lines each are sent to local Ollama, with smaller byte limits per chunk. The model selects up to three lines per chunk. ASK prints the original text with line numbers. Review sensitive data first. PDF input is unsupported.
+
+Preferences are optional. Try `/remember project style technical`, `/remember global model auto`, `/memory` and `/forget project style`. Styles include concise, detailed and technical. Model changes apply to the next chat. Explicit model flags and ASK_MODEL take priority, then project and global preferences, then ordinary settings. Project means the current directory. Saved values persist as owner-only plaintext under the config directory in ask-preferences until forgotten. No chat transcript is saved by ASK. `ask chat --private` bypasses these preference files, while regular CLI settings and Ollama still apply.
+
 Build with `cargo build --release --locked`. From the repository root:
 
 ```sh

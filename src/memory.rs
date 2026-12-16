@@ -80,11 +80,19 @@ fn advise(body: &mut Value, evidence: Value, count: usize) -> Result<&'static st
         "Choose a safe next step for interpreting RSS. windows for a multi-process leader, compare for a follow-up sample, or inspect for detailed per-process readings. Return only JSON."
     );
     body["prompt"] = json!(evidence.to_string());
-    body["format"] = json!({"type":"object","required":["step"],"additionalProperties":false,"properties":{"step":{"type":"string","enum":["windows","compare","inspect"]}}});
+    let allowed = steps(count);
+    body["format"] = json!({"type":"object","required":["step"],"additionalProperties":false,"properties":{"step":{"type":"string","enum":allowed}}});
     body["options"]["num_predict"] = json!(24);
     body["options"]["temperature"] = json!(0);
     let answer = crate::stream::generate(body, crate::stream::Output::Buffered)?;
     validate(&answer, count)
+}
+fn steps(count: usize) -> &'static [&'static str] {
+    if count > 1 {
+        &["windows", "compare", "inspect"]
+    } else {
+        &["compare", "inspect"]
+    }
 }
 fn validate(raw: &str, count: usize) -> Result<&'static str, String> {
     let bad = "Unverified suggestion withheld";
@@ -94,7 +102,7 @@ fn validate(raw: &str, count: usize) -> Result<&'static str, String> {
     }
     match v["step"].as_str() {
         Some("windows") if count > 1 => Ok(
-            "Review unused windows in the largest group, then sample again before closing anything important.",
+            "If this group belongs to a desktop app, check its unused windows and compare memory after closing one.",
         ),
         Some("compare") => Ok("Repeat /topmem during a slowdown and compare available memory."),
         Some("inspect") => {
@@ -105,6 +113,7 @@ fn validate(raw: &str, count: usize) -> Result<&'static str, String> {
 }
 #[test]
 fn rejects_invented_advice() {
+    assert!(!steps(1).contains(&"windows"));
     for raw in [
         r#"{"step":"windows"}"#,
         r#"{"step":"compare","available":123}"#,

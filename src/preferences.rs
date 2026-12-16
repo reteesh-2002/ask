@@ -172,28 +172,48 @@ pub fn command(q: &str, private: bool) -> Result<String, String> {
         return Ok("Private chat · saved preferences disabled".into());
     }
     let parts = q.split_whitespace().collect::<Vec<_>>();
-    match parts.as_slice(){
-["/memory"]=>{
-let mut rows=Vec::new();
-for scope in ["project","global"]{for key in ["style","model"]{if let Some(v)=read(scope,key)?{rows.push(format!("{scope} {key} · {v}"))}}}
-if rows.is_empty(){rows.push("No saved preferences".to_owned())}
-Ok(rows.join("\n"))
-},
-["/remember",scope,key,value] if valid(key,value)=>{
-let path=location(scope,key)?;
-if *key=="model" && *value!="auto"{crate::installed(value)?}
-save(&path,value)?;
-Ok(format!("Saved {scope} {key}. Model changes apply on next chat."))
-}
-["/forget",scope,key]=>{
-let path=location(scope,key)?;
-no_symlinks(&path)?;
-match fs::remove_file(path){
-Ok(())=>Ok(format!("Forgot {scope} {key}. Current model stays active until exit.")),
-Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok("No matching preference".into()),
-Err(e)=>Err(e.to_string())
-}
-}
-_=>Err("Use /memory, /remember project|global style concise|technical|detailed, /remember project|global model NAME or /forget project|global style|model".into())
-}
+    const HELP: &str = concat!(
+        "Use /memory, /remember project|global style concise|technical|detailed, ",
+        "/remember project|global model NAME or /forget project|global style|model"
+    );
+    match parts.as_slice() {
+        ["/memory"] => {
+            let mut rows = Vec::new();
+            for scope in ["project", "global"] {
+                for key in ["style", "model"] {
+                    if let Some(v) = read(scope, key)? {
+                        rows.push(format!("{scope} {key} · {v}"))
+                    }
+                }
+            }
+            if rows.is_empty() {
+                rows.push("No saved preferences".to_owned())
+            }
+            Ok(rows.join("\n"))
+        }
+        ["/remember", scope, key, value] if valid(key, value) => {
+            let path = location(scope, key)?;
+            if *key == "model" && *value != "auto" {
+                crate::installed(value)?
+            }
+            save(&path, value)?;
+            Ok(format!(
+                "Saved {scope} {key}. Model changes apply on next chat."
+            ))
+        }
+        ["/forget", scope, key] => {
+            let path = location(scope, key)?;
+            no_symlinks(&path)?;
+            match fs::remove_file(path) {
+                Ok(()) => Ok(format!(
+                    "Forgot {scope} {key}. Current model stays active until exit."
+                )),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    Ok("No matching preference".into())
+                }
+                Err(e) => Err(e.to_string()),
+            }
+        }
+        _ => Err(HELP.into()),
+    }
 }
