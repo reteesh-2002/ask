@@ -203,6 +203,25 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             continue;
         }
         let previous_package = package.take();
+        if q.starts_with("/plan ") || q.starts_with("/run ") {
+            reading = None;
+            search = None;
+            pending_edit = None;
+            let result = if let Some(req) = q.strip_prefix("/plan ask ") {
+                turns += 1;
+                crate::steps::suggest(req, &base)
+            } else if let Some(text) = q.strip_prefix("/plan ") {
+                crate::steps::preview(text)
+            } else {
+                local_reads += 1;
+                crate::steps::run(&q[5..], &base, &mut stdin)
+            };
+            match result {
+                Ok(s) => println!("{}", clean(&s)),
+                Err(e) => eprintln!("{}", clean(&e)),
+            }
+            continue;
+        }
         if let Some(text) = q.strip_prefix("/route ") {
             reading = None;
             search = None;

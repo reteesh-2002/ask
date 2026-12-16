@@ -17,6 +17,7 @@ mod schema;
 mod search;
 mod settings;
 mod startup;
+mod steps;
 mod stream;
 mod system;
 mod ui;
