@@ -3,15 +3,15 @@ use super::{
     palette::{Ink, mix},
 };
 use iced::{
-    Border, Center, Color, Element, Fill, Font, Right,
+    Border, Center, Color, Element, Fill, Font,
     widget::{
         Column, button, column, container, markdown, pick_list, row, scrollable, space, svg, text,
         text_input,
     },
 };
 type View<'a> = Element<'a, Msg>;
-const PLUS: &str = "M12 5v14M5 12h14";
-const ARROW: &str = "M12 20V4m-7 7 7-7 7 7";
+
+const ARROW: &str = "M3 12h17m-7-7 7 7-7 7";
 const STOP: &str = "M6 6h12v12H6z";
 const COPY: &str = "M9 9h11v12H9zM15 6V3H4v12h2";
 const CPU: &str = "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3";
@@ -30,39 +30,70 @@ fn image(data: String, c: Color, size: f32) -> View<'static> {
         .style(move |_, _| svg::Style { color: Some(c) })
         .into()
 }
-fn logo(c: Color, size: f32) -> View<'static> {
-    let petals = (0..12)
-        .map(|i| {
-            format!(
-                r#"<ellipse cx="50" cy="31" rx="11" ry="27" transform="rotate({} 50 50)"/>"#,
-                i * 30
-            )
-        })
-        .collect::<String>();
-    image(
-        format!(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g stroke="black" stroke-width="3" fill="none">{petals}</g></svg>"#
-        ),
-        c,
-        size,
-    )
-}
-fn border(c: Color, r: f32) -> Border {
-    Border {
-        color: c,
-        width: 1.,
-        radius: r.into(),
+fn masthead(p: Ink, compact: bool) -> View<'static> {
+    let mark = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 174 60"><path fill="black" fill-rule="evenodd" d="M0 57L33 3H49L56 57H42L41 47H22L16 57ZM29 35H40L38 18ZM63 57L66 44H95L97 36H74L67 28L72 10L81 3H119L116 16H85L83 24H106L113 32L108 50L99 57ZM115 57L129 3H143L137 25L158 3H174L147 31L160 57H144L134 36L129 57Z"/></svg>"#;
+    let word = svg(svg::Handle::from_memory(mark.as_bytes()))
+        .width(if compact { 110 } else { 158 })
+        .height(if compact { 40 } else { 56 })
+        .style(move |_, _| svg::Style {
+            color: Some(p.accent),
+        });
+    let mut lines = String::new();
+    for i in 0..38 {
+        let t = i as f32 / 37.;
+        lines.push_str(&format!(
+            r#"<path d="M0 82 C150 82 160 {} 260 {} S400 {} 508 {} S622 82 700 82" opacity="{}"/>"#,
+            90. - t * 85.,
+            89. - t * 40.,
+            -60. + t * 212.,
+            55. + t * 28.,
+            0.22 + t * 0.62
+        ));
     }
+    let art = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 128"><g stroke="black" stroke-width="1.2" fill="none">{lines}</g></svg>"#
+    );
+    let waves = svg(svg::Handle::from_memory(art.into_bytes()))
+        .width(Fill)
+        .height(if compact { 50 } else { 126 })
+        .style(move |_, _| svg::Style {
+            color: Some(p.accent),
+        });
+    row![word, waves].spacing(30).align_y(Center).into()
 }
-fn pill(p: Ink, label: &'static str, path: &str, msg: Msg) -> View<'static> {
+fn line(p: Ink) -> View<'static> {
+    container(space())
+        .width(Fill)
+        .height(1)
+        .style(move |_| container::Style {
+            background: Some(p.line.into()),
+            ..Default::default()
+        })
+        .into()
+}
+fn shortcut(
+    p: Ink,
+    compact: bool,
+    n: &'static str,
+    path: &str,
+    label: &'static str,
+    q: &'static str,
+) -> View<'static> {
     button(
-        row![icon(path, p.accent, 16.), text(label).size(14)]
-            .align_y(Center)
-            .spacing(8),
+        row![
+            text(n).size(13).font(Font::MONOSPACE).color(p.muted),
+            icon(path, p.accent, 19.),
+            text(label).size(17),
+            space::horizontal(),
+            icon(ARROW, p.muted, 17.)
+        ]
+        .align_y(Center)
+        .spacing(18),
     )
-    .on_press(msg)
-    .padding([9, 11])
+    .padding([if compact { 10 } else { 18 }, 8])
+    .on_press(Msg::Quick(q))
     .style(move |_, s| button::Style {
+        text_color: p.fg,
         background: Some(
             if s == button::Status::Hovered {
                 p.card
@@ -71,21 +102,19 @@ fn pill(p: Ink, label: &'static str, path: &str, msg: Msg) -> View<'static> {
             }
             .into(),
         ),
-        text_color: p.fg,
-        border: border(
-            if s == button::Status::Hovered {
-                p.accent
-            } else {
-                p.line
-            },
-            24.,
-        ),
         ..Default::default()
     })
     .into()
 }
+fn border(c: Color, r: f32) -> Border {
+    Border {
+        color: c,
+        width: 1.,
+        radius: r.into(),
+    }
+}
 fn centered(content: View<'_>) -> View<'_> {
-    container(container(content).max_width(760).width(Fill))
+    container(container(content).max_width(840).width(Fill))
         .padding([0, 24])
         .center_x(Fill)
         .into()
@@ -94,7 +123,7 @@ impl App {
     fn composer(&self) -> View<'_> {
         let p = self.ink;
         let busy = self.job.is_some();
-        let input = text_input("Ask anything…", &self.draft)
+        let input = text_input("Type a question or local command", &self.draft)
             .id("entry")
             .on_input(Msg::Edit)
             .on_submit(Msg::Send)
@@ -108,16 +137,6 @@ impl App {
                 icon: p.fg,
                 selection: mix(p.card, p.accent, 0.35),
             });
-        let models = pick_list(self.models.as_slice(), Some(&self.model), Msg::Select)
-            .text_size(14)
-            .padding([6, 4])
-            .style(move |_, _| pick_list::Style {
-                text_color: p.fg,
-                placeholder_color: p.muted,
-                handle_color: p.muted,
-                background: Color::TRANSPARENT.into(),
-                border: Border::default(),
-            });
         let action = button(icon(if busy { STOP } else { ARROW }, p.on, 20.))
             .padding(10)
             .on_press(if busy { Msg::Stop } else { Msg::Send })
@@ -130,72 +149,91 @@ impl App {
                     }
                     .into(),
                 ),
-                border: Border::default().rounded(30),
+                border: Border::default().rounded(6),
                 ..Default::default()
             });
-        let bar = row![
-            icon(LAYERS, p.muted, 17.),
-            models,
-            space::horizontal(),
-            action
-        ]
-        .spacing(6)
-        .align_y(Center);
-        container(column![input, bar].spacing(15))
-            .padding(16)
-            .width(Fill)
-            .style(move |_| container::Style {
-                background: Some(p.card.into()),
-                border: border(p.line, 23.),
-                ..Default::default()
-            })
-            .into()
+        container(
+            row![text("❯").size(20).color(p.accent), input, action]
+                .spacing(10)
+                .align_y(Center),
+        )
+        .padding([9, 12])
+        .width(Fill)
+        .style(move |_| container::Style {
+            background: Some(p.card.into()),
+            border: border(p.line, 9.),
+            ..Default::default()
+        })
+        .into()
     }
     pub fn layout(&self) -> View<'_> {
         let p = self.ink;
-        let head = row![
-            logo(p.accent, 29.),
-            text("Ask").size(22).font(Font {
-                weight: iced::font::Weight::Semibold,
-                ..Font::DEFAULT
-            }),
-            space::horizontal(),
-            pill(p, "New chat", PLUS, Msg::Clear)
-        ]
-        .align_y(Center)
-        .spacing(9);
-        let mut page = column![container(head).padding([18, 24])];
+        let models = pick_list(self.models.as_slice(), Some(&self.model), Msg::Select)
+            .text_size(14)
+            .padding([6, 4])
+            .style(move |_, _| pick_list::Style {
+                text_color: p.fg,
+                placeholder_color: p.muted,
+                handle_color: p.muted,
+                background: Color::TRANSPARENT.into(),
+                border: Border::default(),
+            });
+
+        let mut head = row![icon(LAYERS, p.accent, 18.), models, space::horizontal()]
+            .spacing(10)
+            .align_y(Center);
+        if !self.turns.is_empty() {
+            head = head.push(
+                button(text("Clear").size(14))
+                    .on_press(Msg::Clear)
+                    .style(button::text),
+            );
+        }
+        let mut page = column![
+            space().height(14),
+            centered(head.into()),
+            space().height(14),
+            line(p)
+        ];
         if self.turns.is_empty() {
-            let actions = iced::widget::Row::new()
-                .push(pill(p, "System overview", PULSE, Msg::Quick("stats")))
-                .push(pill(p, "Memory usage", CPU, Msg::Quick("topmem")))
-                .push(pill(p, "Local models", LAYERS, Msg::Quick("inventory")))
-                .spacing(10)
-                .wrap();
             let home = column![
-                logo(p.accent, if self.compact { 40. } else { 72. }),
-                text("What’s on your mind?").size(if self.compact { 28 } else { 37 }),
-                space().height(8),
-                self.composer(),
-                actions
-            ]
-            .align_x(Center)
-            .spacing(if self.compact { 10 } else { 20 });
-            page = page
-                .push(container(centered(home.into())).center_y(Fill))
-                .push(space().height(if self.compact { 0 } else { 65 }));
+                masthead(p, self.compact),
+                space().height(if self.compact { 12 } else { 26 }),
+                text("LOCAL TOOLS")
+                    .font(Font::MONOSPACE)
+                    .color(p.muted)
+                    .size(13),
+                space().height(12),
+                line(p),
+                shortcut(p, self.compact, "01", PULSE, "System overview", "stats"),
+                line(p),
+                shortcut(p, self.compact, "02", CPU, "Memory by process", "topmem"),
+                line(p),
+                shortcut(
+                    p,
+                    self.compact,
+                    "03",
+                    LAYERS,
+                    "Model inventory",
+                    "inventory"
+                ),
+                line(p)
+            ];
+            page = page.push(container(centered(home.into())).center_y(Fill));
         } else {
             let mut feed = Column::new().spacing(30).padding([20, 0]);
             for (i, t) in self.turns.iter().enumerate() {
-                let bubble = container(text(&t.q).size(16))
-                    .padding([12, 18])
-                    .max_width(540)
-                    .style(move |_| container::Style {
-                        background: Some(mix(p.bg, p.accent, 0.12).into()),
-                        border: Border::default().rounded(20),
-                        ..Default::default()
-                    });
-                feed = feed.push(container(bubble).align_x(Right).width(Fill));
+                feed = feed.push(
+                    row![
+                        text(format!("{:02}", i + 1))
+                            .font(Font::MONOSPACE)
+                            .size(15)
+                            .color(p.accent),
+                        text(&t.q).size(19)
+                    ]
+                    .spacing(18)
+                    .align_y(Center),
+                );
                 let mut body = Column::new().spacing(10).width(Fill);
                 let running = i + 1 == self.turns.len() && self.job.is_some();
                 if t.answer.is_empty() && running {
@@ -228,7 +266,7 @@ impl App {
                             .padding(18)
                             .style(move |_| container::Style {
                                 background: Some(p.card.into()),
-                                border: border(p.line, 16.),
+                                border: border(p.line, 8.),
                                 ..Default::default()
                             }),
                     );
@@ -253,21 +291,23 @@ impl App {
                     );
                 }
                 body = body.push(meta);
-                feed = feed.push(row![logo(p.accent, 24.), body].spacing(14));
+                feed = feed
+                    .push(container(body).padding(iced::Padding::default().left(36)))
+                    .push(line(p));
             }
-            page = page
-                .push(scrollable(centered(feed.into())).height(Fill).id("feed"))
-                .push(centered(self.composer()));
+            page = page.push(scrollable(centered(feed.into())).height(Fill).id("feed"));
         }
-        page.push(
-            container(
-                text("Local  ·  Each prompt is independent")
-                    .size(12)
-                    .color(p.muted),
+        page.push(space().height(12))
+            .push(centered(self.composer()))
+            .push(
+                container(
+                    text("Local session    /    Independent prompts")
+                        .size(12)
+                        .color(p.muted),
+                )
+                .padding(14)
+                .center_x(Fill),
             )
-            .padding(14)
-            .center_x(Fill),
-        )
-        .into()
+            .into()
     }
 }

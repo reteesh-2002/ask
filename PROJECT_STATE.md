@@ -1,5 +1,9 @@
 # Project state
 
+## ASK-037 · Desktop identity
+
+The Rust desktop uses an original angular wordmark and waveform, numbered local tools and a left-aligned activity log. Verified the release with Xvfb, light and dark palette reload, compact layout, stats, desktop tests and Clippy.
+
 ## ASK-036 · Rust desktop
 
 The Iced release replaces the Python desktop. See README.md for launch instructions. Two sandboxed AGY text reviews covered palette test cases and process cancellation. Codex implemented the Rust changes. No AGY skill use was reported. Xvfb verified a live switch to a synthetic light palette, a malformed rewrite, compact resizing and a local stats request. The two weather prompts from the screenshot now explain that live weather is unavailable. No web service was added. Native Wayland testing remains open.

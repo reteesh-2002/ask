@@ -1,5 +1,9 @@
 # Decision register
 
+## ASK-037 · Desktop identity
+
+Use a command bar and numbered results to emphasize local tools. Keep the wordmark and line artwork tied to the active palette.
+
 ## ASK-036 · Rust desktop
 
 Owner approved Cargo downloads for Iced. Keep a separate locked Rust crate with software rendering, X11 and Wayland. Read Noctalia GTK color definitions without executing CSS or editing the desktop. Use a neutral startup fallback and retain the last complete palette across rewrites. Preserve the CLI as the sole request dispatcher. This supersedes the GTK prototype.
