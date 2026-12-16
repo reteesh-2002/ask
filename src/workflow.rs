@@ -203,6 +203,20 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             continue;
         }
         let previous_package = package.take();
+        if q == "/tasks" || q.starts_with("/tasks ") {
+            reading = None;
+            search = None;
+            pending_edit = None;
+            if private {
+                println!("Schedules disabled in private chat.");
+                continue;
+            }
+            match crate::schedule::command(q[6..].trim(), &mut stdin) {
+                Ok(s) => println!("{}", clean(&s)),
+                Err(e) => eprintln!("{}", clean(&e)),
+            }
+            continue;
+        }
         if let Some(text) = q.strip_prefix("/web ") {
             reading = None;
             search = None;

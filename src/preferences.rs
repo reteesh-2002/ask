@@ -13,7 +13,7 @@ impl Drop for TempGuard {
     }
 }
 
-fn euid() -> Result<u32, String> {
+pub(crate) fn euid() -> Result<u32, String> {
     let s = fs::read_to_string("/proc/self/status").map_err(|e| e.to_string())?;
     let line = s
         .lines()

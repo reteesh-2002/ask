@@ -13,6 +13,7 @@ mod preferences;
 mod project;
 mod rank;
 mod readings;
+mod schedule;
 mod schema;
 mod search;
 mod settings;
@@ -42,6 +43,7 @@ const HELP: &str = "ask · local terminal assistant
   --code          Request complete source code
   --output FILE   Save code to a new file only
   ask doctor | models | inventory | setup | settings menu
+  ask tasks list | watch      Local daily reports
   ask route QUESTION    Preview the routing decision
   ask settings model NAME
   ask settings thermal off|monitor|<°C>
@@ -162,6 +164,17 @@ fn route(body: &mut Value, technical: bool, preview: bool) -> Result<(), String>
 }
 fn run() -> Result<(), String> {
     let mut args = env::args().skip(1);
+    if env::args().nth(1).as_deref() == Some("tasks") {
+        let text = env::args().skip(2).collect::<Vec<_>>().join(" ");
+        if text == "watch" {
+            return schedule::watch();
+        }
+        println!(
+            "{}",
+            clean(&schedule::command(&text, &mut io::stdin().lock())?)
+        );
+        return Ok(());
+    }
     if env::args().nth(1).as_deref() == Some("settings") {
         return settings::command(&args.skip(1).collect::<Vec<_>>());
     }
