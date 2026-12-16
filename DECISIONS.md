@@ -1,5 +1,7 @@
 # Decision register
 
+ASK-031 through ASK-035 planning — Keep model comparison separate from changing defaults. Share validated tool requests and permission checks across interfaces. Optional web access and scheduling are independent of the desktop preview. Proposed performance targets remain unverified.
+
 ASK-030 — User input selects one new folder under ~/Downloads. The model receives the HTML task only. Display the destination and generated source before accepting interactive y or yes. Never run the output or replace existing folders.
 
 ASK-027.5 through ASK-029 — Local observations are rendered from Rust. The optional model chooses a bounded action or source-line references only. Explicit style and model preferences are the only new persistent memory. Keep search references session-local. PDF extraction and a larger routing comparison remain separate.

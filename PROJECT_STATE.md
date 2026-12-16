@@ -1,5 +1,9 @@
 # Project state
 
+ASK-031 through ASK-035 planned. ASK-030 remains the latest implemented preview.
+
+Five sandboxed AGY sessions reviewed the proposed phases independently. Codex reconciled the reviews with the existing CLI, CPU control and approval rules in ASK-031-035.md. No application code, services or defaults changed. First proposed implementation is read-only inventory and routing explanations.
+
 ASK-030 project creation preview · Qwen generated HTML and confirmed save passed in a temporary HOME.
 
 AGY drafted parser tests. Codex implemented and tested the project flow. The live fixture contained keyboard input, score and restart handlers. No generated code was executed and gameplay is unverified. No user project was created.

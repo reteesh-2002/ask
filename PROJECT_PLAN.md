@@ -2,7 +2,11 @@
 
 The three-phase preview is available. See README.md for commands and PROJECT_STATE.md for measured limits. The larger evaluation and PDF review remain open.
 
-## Next three phases
+## Next five phases
+
+[ASK-031 through ASK-035](ASK-031-035.md) covers model management, multi-step tool use, optional web research, scheduling and a desktop preview. Begin with read-only inventory and routing explanations. The last three phases can proceed independently after the shared tool controls.
+
+## Previous three-phase plan
 
 [ASK-027.5 through ASK-029](ASK-027.5-029.md) covers local reasoning, optional memory and document intelligence. Prepare independent tests in parallel and integrate in dependency order.
 

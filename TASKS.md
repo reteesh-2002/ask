@@ -1,5 +1,13 @@
 # Task queue
 
+## ASK-031 through ASK-035 — [Five-phase plan](ASK-031-035.md)
+
+- [ ] ASK-031 — Start with local inventory and route preview. Add interactive settings and compare three routing policies.
+- [ ] ASK-032 — Add validated result references and bounded multi-step plans. Replay 50 positive and negative cases.
+- [ ] ASK-033 — Prototype opt-in URL research with mock pages and checked source references.
+- [ ] ASK-034 — Test read-only schedules against a simulated clock, including restart and cancellation.
+- [ ] ASK-035 — Measure GUI candidates and verify a desktop preview against CLI permission cases.
+
 ## ASK-030 — Chat project preview
 
 - [x] Split destination from source generation. Confirm new HTML projects interactively and test no overwrite, traversal, link refusal, incomplete answers and cancellation.
