@@ -126,23 +126,34 @@ pub fn command(args: &[String]) -> Result<(), String> {
         }
     }
     let (small, n) = resources(None, None)?;
-    println!(
+    use std::io::Write;
+    let mut out = Vec::new();
+    writeln!(&mut out,
         "Profile: {} · CPU threads: {n} (saved: {})\n  ask settings profile low|balanced\n  ask settings threads auto|N",
         if small { "low" } else { "balanced" },
         saved("threads", "auto")?
-    );
-    println!("Default model: {}\n  ask settings model NAME", model()?);
+    ).expect("writing to Vec");
+    writeln!(
+        &mut out,
+        "Default model: {}\n  ask settings model NAME",
+        model()?
+    )
+    .expect("writing to Vec");
     let mode = load()?;
-    println!(
+    writeln!(&mut out,
         "Thermal: {}\n  ask settings thermal off      Disable checks (default)\n  ask settings thermal monitor  Show CPU temperature\n  ask settings thermal 90       Example: cancel this request at 90°C",
         match mode {
             Thermal::Off => "off".into(),
             Thermal::Monitor => "monitor".into(),
             Thermal::Stop(t) => format!("cancel at {t}°C"),
         }
-    );
+    ).expect("writing to Vec");
     if mode != Thermal::Off {
-        println!("{}", check(Thermal::Monitor, temperature())?);
+        writeln!(&mut out, "{}", check(Thermal::Monitor, temperature())?).expect("writing to Vec");
+    }
+    match std::io::stdout().write_all(&out) {
+        Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => return Err(e.to_string()),
+        _ => {}
     }
     Ok(())
 }

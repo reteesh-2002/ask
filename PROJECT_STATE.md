@@ -1,8 +1,10 @@
 # Project state
 
-ASK-031 through ASK-035 planned. ASK-030 remains the latest implemented preview.
+ASK-031 through ASK-035 have local preview builds. See TASKS.md for remaining acceptance work.
 
-Five sandboxed AGY sessions reviewed the proposed phases independently. Codex reconciled the reviews with the existing CLI, CPU control and approval rules in ASK-031-035.md. No application code, services or defaults changed. First proposed implementation is read-only inventory and routing explanations.
+Seven sandboxed AGY sessions supplied drafts for inventory, benchmark, plan grammar, web extraction, schedule timing, desktop styling and subprocess handling. Codex integrated and verified the changes. No individual AGY skill invocation was verified.
+
+Verification included 67 passing Rust tests, 50 planner examples, four offline Python web tests, a temporary scheduler with a duplicate worker attempt and 20 CLI/GTK stdout comparisons using a mock backend under Xvfb. Disconnect, cancel and clear passed. Sample GTK RSS was about 78 MiB with software rendering vs 320 MiB with graphics initialization. These are virtual X11 samples. All three desktop shortcuts returned live local data. Settings were exercised in a temporary home. No active schedules, services or changes to routing defaults were requested or left behind.
 
 ASK-030 project creation preview · Qwen generated HTML and confirmed save passed in a temporary HOME.
 

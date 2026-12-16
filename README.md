@@ -1,5 +1,26 @@
 # ask · Rust CLI preview
 
+## Local CLI and desktop preview
+
+Run from the checkout with the existing Rust dependencies installed.
+
+```sh
+cargo build --offline --release
+./target/release/ask inventory
+./target/release/ask route "debug failed script"
+./target/release/ask settings menu
+./target/release/ask tasks preview ram 18:00
+./target/release/ask chat --model auto
+```
+
+In chat try `/plan find README.md then select 1 then summarize`. Replace `/plan` with `/run` to attempt the steps. Review the selected workspace file before approving a read. Use `/plan ask QUESTION` to request a model proposal.
+
+Web access requires starting chat with `ASK_WEB=1` and confirming each `/web URL QUESTION` in a terminal. The public HTTPS destination receives the request for the URL including its query string. Matching runs locally. The preview returns attributed excerpts and rejects redirects. It needs /usr/bin/python3.
+
+Use `ask tasks add ram 18:00` to save a daily report after approval. Run `ask tasks watch` in a terminal to print due reports there. Ctrl-C stops the worker. Inspect with `ask tasks list`, pause with `ask tasks pause ram` or remove with `ask tasks delete ram`. Disk and battery reports are also available.
+
+Run `python3 -B desktop/ask.py` with GTK 4 and PyGObject installed. Each prompt invokes the release CLI independently in private mode. Use the terminal for interactive approvals and slash commands. Test without a model using `xvfb-run -a python3 -B desktop/smoke.py`.
+
 ### New HTML projects in chat
 
 Try `/project 1 create an original falling-block game with keyboard controls`. ASK proposes `~/Downloads/1/index.html` and asks your local model for one HTML document. Review the source and answer `y` or `yes` at the interactive save prompt. Enter declines. ASK requires an existing Downloads directory, a new folder name and a live terminal. Names accept letters, digits, underscores and hyphens. No generated code is run. Structural checks cannot establish playability or safety. Plain coding replies remain display-only.

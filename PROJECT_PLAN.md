@@ -1,10 +1,10 @@
 # ask — product and technical plan
 
-The three-phase preview is available. See README.md for commands and PROJECT_STATE.md for measured limits. The larger evaluation and PDF review remain open.
+The CLI and desktop previews are available. See README.md for commands and PROJECT_STATE.md for measured limits. The larger evaluation and PDF review remain open.
 
-## Next five phases
+## Current five phases
 
-[ASK-031 through ASK-035](ASK-031-035.md) covers model management, multi-step tool use, optional web research, scheduling and a desktop preview. Begin with read-only inventory and routing explanations. The last three phases can proceed independently after the shared tool controls.
+[ASK-031 through ASK-035](ASK-031-035.md) covers model management, multi-step tool use, optional web research, scheduling and a desktop preview. The original plan lists targets. See TASKS.md for outstanding checks and README.md for implemented interfaces.
 
 ## Previous three-phase plan
 

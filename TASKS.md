@@ -2,11 +2,11 @@
 
 ## ASK-031 through ASK-035 — [Five-phase plan](ASK-031-035.md)
 
-- [ ] ASK-031 — Start with local inventory and route preview. Add interactive settings and compare three routing policies.
-- [ ] ASK-032 — Add validated result references and bounded multi-step plans. Replay 50 positive and negative cases.
-- [ ] ASK-033 — Prototype opt-in URL research with mock pages and checked source references.
-- [ ] ASK-034 — Test read-only schedules against a simulated clock, including restart and cancellation.
-- [ ] ASK-035 — Measure GUI candidates and verify a desktop preview against CLI permission cases.
+- [ ] ASK-031 — Inventory, route preview and settings menu available. Benchmark dry run covered 60 combinations. Add warm trials, RSS, swap, percentile reporting and paired live evaluation.
+- [ ] ASK-032 — Bounded search, selection, summary, app and stats plans available. Expand shared tool results and measure model proposals against direct routing.
+- [ ] ASK-033 — Opt-in cited excerpts available. Extend transport failure tests and evaluate evidence-based summaries. No public fetch tested.
+- [ ] ASK-034 — Foreground worker and read-only reports available. Extend restart, timezone and missed-run tests.
+- [ ] ASK-035 — GTK preview available. Compare toolkit candidates, test real Wayland, measure streaming input latency and broaden permission parity tests.
 
 ## ASK-030 — Chat project preview
 

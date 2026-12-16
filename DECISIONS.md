@@ -1,5 +1,9 @@
 # Decision register
 
+## ASK-031 through ASK-035 preview
+
+Keep the scriptable models list stable and expose detail through inventory. Retain the current router pending paired live evidence. Restrict planner steps to typed operations. Use attributed extracts for explicit HTTPS requests and a foreground scheduler for built-in reports. Use installed GTK 4 and PyGObject for a separate desktop prototype because the planned Rust GUI stacks were unavailable offline. The prototype reuses the private CLI through argument arrays and closed stdin. Software rendering reduced measured Xvfb RSS. Toolkit selection remains open.
+
 ASK-031 through ASK-035 planning — Keep model comparison separate from changing defaults. Share validated tool requests and permission checks across interfaces. Optional web access and scheduling are independent of the desktop preview. Proposed performance targets remain unverified.
 
 ASK-030 — User input selects one new folder under ~/Downloads. The model receives the HTML task only. Display the destination and generated source before accepting interactive y or yes. Never run the output or replace existing folders.
