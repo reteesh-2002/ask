@@ -90,6 +90,7 @@ pub fn resources(profile: Option<String>, count: Option<String>) -> Result<(bool
 }
 pub fn command(args: &[String]) -> Result<(), String> {
     match args {
+        [key] if key == "menu" => return menu(),
         [] => {}
         [key, value] if matches!(key.as_str(), "thermal" | "model" | "profile" | "threads") => {
             match key.as_str() {
@@ -188,4 +189,49 @@ fn limits() {
     assert!(check(Thermal::Stop(90), None).is_err());
     assert!(check(Thermal::Monitor, Some(99000)).is_ok());
     assert!(parse("0").is_err());
+}
+fn menu() -> Result<(), String> {
+    use std::io::{IsTerminal, stdin, stdout};
+    if !stdin().is_terminal() || !stdout().is_terminal() {
+        return Err("Interactive terminal required. Use ask settings to list options.".into());
+    }
+    let read = || -> Result<String, String> {
+        let mut s = String::new();
+        stdin().read_line(&mut s).map_err(|e| e.to_string())?;
+        Ok(s.trim().to_owned())
+    };
+    command(&[])?;
+    println!("1 Model   2 Profile   3 Threads   4 Thermal   5 Chat style   Enter to cancel");
+    let choice = read()?;
+    let (key, values) = match choice.as_str() {
+        "1" => ("model", crate::local_models(&crate::tags()?)?.join(" | ")),
+        "2" => ("profile", "low | balanced".into()),
+        "3" => ("threads", "auto | thread count".into()),
+        "4" => ("thermal", "off | monitor | temperature limit 40–99".into()),
+        "5" => {
+            println!(
+                "{}",
+                crate::clean(&crate::preferences::command("/memory", false)?)
+            );
+            ("style", "concise | technical | detailed".into())
+        }
+        _ => return Ok(()),
+    };
+    println!("Choose {key} · {}", crate::clean(&values));
+    let value = read()?;
+    if value.is_empty() || value.contains(char::is_control) {
+        return Ok(());
+    }
+    println!("Save global {key} = {}? [y/N]", crate::clean(&value));
+    if read()? != "y" {
+        return Ok(());
+    }
+    if key == "style" {
+        println!(
+            "{}",
+            crate::preferences::command(&format!("/remember global style {value}"), false)?
+        );
+        return Ok(());
+    }
+    command(&[key.into(), value])
 }

@@ -80,6 +80,7 @@ pub fn generate(body: &Value, output: Output) -> Result<String, String> {
             .map_err(|e| e.to_string())?;
         let mut answer = String::new();
         let mut last = Instant::now();
+        let mut first = None;
         let mut bytes = 0;
         let mut peak = String::new();
         let mut max_reading = initial.unwrap_or(0);
@@ -119,6 +120,9 @@ pub fn generate(body: &Value, output: Output) -> Result<String, String> {
                 &v["response"]
             };
             let part = clean(visible.as_str().unwrap_or(""));
+            if first.is_none() && !part.trim().is_empty() {
+                first = Some(started.elapsed().as_millis());
+            }
             bytes += part.len();
             if tty {
                 eprint!("\x1b[K")
@@ -131,6 +135,12 @@ pub fn generate(body: &Value, output: Output) -> Result<String, String> {
                     .map_err(|e| e.to_string())?;
             }
             if v["done"] == true {
+                if std::env::var("ASK_BENCH").as_deref() == Ok("1") {
+                    eprintln!(
+                        "ASK_METRIC {}",
+                        serde_json::json!({"model":body["model"],"first_ms":first,"tokens":v["eval_count"],"load_ns":v["load_duration"],"reason":v["done_reason"]})
+                    );
+                }
                 if !buffer && !answer.ends_with('\n') {
                     println!()
                 }

@@ -4,6 +4,7 @@ mod digest;
 mod edit;
 mod group;
 mod intent;
+mod inventory;
 mod local;
 mod memory;
 mod packages;
@@ -38,7 +39,8 @@ const HELP: &str = "ask · local terminal assistant
   ask chat        /measure QUESTION selects a read-only metric
   --code          Request complete source code
   --output FILE   Save code to a new file only
-  ask doctor | models | setup | settings
+  ask doctor | models | inventory | setup | settings menu
+  ask route QUESTION    Preview the routing decision
   ask settings model NAME
   ask settings thermal off|monitor|<°C>
   Answers stream with token counts on stderr. --cmd is buffered.
@@ -127,6 +129,9 @@ fn validate_local(name: &str, tags: &Value) -> Result<(), String> {
 }
 fn route(body: &mut Value, technical: bool, preview: bool) -> Result<(), String> {
     let auto = body["model"] == "auto";
+    if std::env::var("ASK_BENCH").as_deref() == Ok("1") {
+        body["keep_alive"] = json!(0);
+    }
     if auto {
         body["model"] = json!(if technical {
             "qwen3:1.7b"
@@ -222,6 +227,16 @@ fn run() -> Result<(), String> {
         if sub == "setup" {
             println!(
                 "Start Ollama with cloud disabled (OLLAMA_NO_CLOUD=1 ollama serve).\nRun ask models. Default: qwen3:0.6b. Change it with ask settings model NAME.\nNo models are downloaded by ask."
+            );
+            return Ok(());
+        }
+        if sub == "inventory" {
+            let tags = tags()?;
+            let ps = get("http://127.0.0.1:11434/api/ps").ok();
+            println!(
+                "Model · disk · digest · residency\n{}RAM {}",
+                clean(&inventory::render(&tags, ps.as_ref())),
+                system::ram()
             );
             return Ok(());
         }
@@ -348,6 +363,14 @@ fn run() -> Result<(), String> {
         "keep_alive":if small{"30s"}else{"2m"},
         "options":{"num_thread":n,"num_ctx":if small{2048}else{4096},"num_predict":if small{256}else{512}}
     });
+    if mode.is_none()
+        && output.is_none()
+        && input.is_empty()
+        && let Some(q) = question.strip_prefix("route ")
+    {
+        println!("{}", clean(&inventory::explain(&body, source, q, context)));
+        return Ok(());
+    }
     if let Some(personal::Action::Summary(path)) = action_request {
         personal::summary(&mut body, path)?;
         route(&mut body, false, false)?;

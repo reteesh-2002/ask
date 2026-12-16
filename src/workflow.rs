@@ -203,6 +203,16 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             continue;
         }
         let previous_package = package.take();
+        if let Some(text) = q.strip_prefix("/route ") {
+            reading = None;
+            search = None;
+            pending_edit = None;
+            println!(
+                "{}",
+                clean(&crate::inventory::explain(&base, source, text, context))
+            );
+            continue;
+        }
         if std::mem::take(&mut project_done)
             && matches!(q.to_ascii_lowercase().as_str(), "y" | "yes" | "n" | "no")
         {
