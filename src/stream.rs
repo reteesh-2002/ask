@@ -10,7 +10,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub fn generate(body: &Value, buffer: bool) -> Result<String, String> {
+pub enum Output {
+    Live,
+    Buffered,
+    Code,
+}
+pub fn generate(body: &Value, output: Output) -> Result<String, String> {
+    let buffer = !matches!(output, Output::Live);
     let mode = settings::load()?;
     let initial = (mode != Thermal::Off).then(settings::temperature).flatten();
     let mut temp = settings::check(mode, initial)?;
@@ -141,6 +147,19 @@ pub fn generate(body: &Value, buffer: bool) -> Result<String, String> {
                     eprintln!("Token count unavailable{peak}")
                 }
                 if v["done_reason"] == "length" {
+                    if matches!(output, Output::Code)
+                        && !answer.trim().is_empty()
+                        && !answer.contains("<think>")
+                        && !answer.contains("</think>")
+                    {
+                        eprintln!("Incomplete code preview · nothing saved · do not run");
+                        let mut err = io::stderr().lock();
+                        writeln!(err, "{}", answer.trim_end()).map_err(|e| e.to_string())?;
+                        return Err(
+                            "Token limit reached. Ask for a smaller version or split the request."
+                                .into(),
+                        );
+                    }
                     return Err("Token limit reached. Answer may be incomplete.".into());
                 }
                 if answer.trim().is_empty() {

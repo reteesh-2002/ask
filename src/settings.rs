@@ -35,10 +35,16 @@ pub fn load() -> Result<Thermal, String> {
 }
 pub const DEFAULT: &str = "qwen3:0.6b";
 fn validate_model(value: &str) -> Result<&str, String> {
-    match value {
-        "qwen3:0.6b" | "qwen3:1.7b" => Ok(value),
-        _ => Err("Choose qwen3:0.6b or qwen3:1.7b".into()),
+    if value.is_empty()
+        || value.len() > 200
+        || value.to_ascii_lowercase().contains("cloud")
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".-_/:".contains(&b))
+    {
+        return Err("Expected local model name".into());
     }
+    Ok(value)
 }
 pub fn model() -> Result<String, String> {
     match fs::read_to_string(path()?.with_file_name("model")) {
@@ -98,6 +104,9 @@ pub fn command(args: &[String]) -> Result<(), String> {
                 }
                 _ => {
                     validate_model(value)?;
+                    if !matches!(value.as_str(), "qwen3:0.6b" | "qwen3:1.7b") {
+                        crate::installed(value)?;
+                    }
                 }
             }
             let f = path()?.with_file_name(key);
@@ -110,7 +119,7 @@ pub fn command(args: &[String]) -> Result<(), String> {
         }
         _ => {
             return Err(
-                "Usage: ask settings [profile low|balanced | threads auto|N | thermal off|monitor|<°C> | model qwen3:0.6b|qwen3:1.7b]"
+                "Usage: ask settings [profile low|balanced | threads auto|N | thermal off|monitor|<°C> | model NAME]"
                     .into(),
             );
         }
@@ -121,10 +130,7 @@ pub fn command(args: &[String]) -> Result<(), String> {
         if small { "low" } else { "balanced" },
         saved("threads", "auto")?
     );
-    println!(
-        "Default model: {}\n  ask settings model qwen3:0.6b | qwen3:1.7b",
-        model()?
-    );
+    println!("Default model: {}\n  ask settings model NAME", model()?);
     let mode = load()?;
     println!(
         "Thermal: {}\n  ask settings thermal off      Disable checks (default)\n  ask settings thermal monitor  Show CPU temperature\n  ask settings thermal 90       Example: cancel this request at 90°C",

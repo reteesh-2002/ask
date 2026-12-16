@@ -15,9 +15,10 @@ fn edit_confirmation() {
 case "$*" in
  *tags*) echo '{"models":[{"name":"fixture"}]}' ;;
  *) /usr/bin/cat > request
- if [ -f noop ]; then echo '{"response":"body {\n    color:red\n  }","done":true}'; exit 0; fi
+ if [ -f truncated ]; then echo '{"response":"partial","done":true,"done_reason":"length"}'; exit 0; fi
+ if [ -f noop ]; then printf '%s\n' '{"response":"{\"changes\":[{\"selector\":\"body\",\"property\":\"color\",\"old\":\"red\",\"new\":\"red\"}]}","done":true}'; exit 0; fi
  if [ "$STALE" = yes ]; then echo "outside edit" > page.html; fi
- echo '{"response":"body { color: blue; }","done":true}' ;;
+ printf '%s\n' '{"response":"{\"changes\":[{\"selector\":\"body\",\"property\":\"color\",\"old\":\"red\",\"new\":\"blue\"}]}","done":true}' ;;
 esac"#,
     )
     .unwrap();
@@ -68,6 +69,10 @@ esac"#,
             .contains("private")
     );
     assert!(run("page.html", "n", false, true).contains("Discarded"));
+    fs::write(dir.join("truncated"), "").unwrap();
+    assert!(run("page.html", "y", false, true).contains("Token limit reached"));
+    assert_eq!(fs::read_to_string(&file).unwrap(), original);
+    fs::remove_file(dir.join("truncated")).unwrap();
     fs::write(dir.join("noop"), "").unwrap();
     let noop = run("page.html", "", false, true);
     assert!(noop.contains("No CSS declarations changed"), "{noop}");

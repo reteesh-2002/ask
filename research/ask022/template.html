@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASK · Local model comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#142e31;font:16px/1.5 system-ui}main{max-width:1140px;margin:auto;padding:4vw}header{border-top:5px solid #126257;padding-top:20px}small{font-weight:700;letter-spacing:2px;color:#146558}h1{font:normal clamp(36px,6vw,72px)/1.06 Georgia;margin:24px 0}h2{font:normal 30px Georgia;margin:36px 0 12px}p{max-width:80ch}.wrap{overflow:auto;background:white;border:1px solid #d5ded6;border-radius:12px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:12px;text-align:right;border-bottom:1px solid #e6eae6;white-space:nowrap}th{background:#e8eee9;font-size:13px}td:first-child,th:first-child{text-align:left;font-weight:600}select,input{padding:10px;border:1px solid #abc0b9;border-radius:7px;font:inherit;max-width:100%}nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}article{padding:16px;background:white;border-radius:10px;margin-bottom:14px}article p{margin:0 0 8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f6;padding:10px}b{color:#11644c}.miss{color:#a23c20}details{margin-top:16px}summary{cursor:pointer}code{overflow-wrap:anywhere}</style>
+<main><header><small>ASK / 022　 ·　 LOCAL BENCHMARK　 /　 16 DEC 2026</small>
+<h1>Five models, same 100 questions</h1>
+<p id="lead"></p></header>
+<h2>Exact answers and speed</h2>
+<div class="wrap" id="rank"></div>
+<p>A = abliterated community variant. Each model answered 100 questions. Lower latency is better. P95 is the time within which 95 of 100 requests finished. One line counts nonempty, single-line responses ending normally.</p>
+<h2>Category scores out of 10</h2><div class="wrap" id="grid"></div>
+<details><summary>Method, limitations and model IDs</summary>
+<p>One sequential pass via local Ollama chat. Each question started fresh. Two threads, 2048 context, 32 generated tokens, temperature 0, seed 123, thinking off. Responses are exact matches after trimming and removing a matching pair of outer quotes or backticks. Equivalent commands outside the key may score zero. No generated command was executed.</p>
+<p>Latency includes loading and token generation. Tokens/s uses total generated tokens divided by total decode time. Short answers, tokenizers and model order affect comparisons. This measures short tasks, not conversation quality, safety or coding ability.</p><div id="ids"></div></details>
+<h2>Inspect answers</h2>
+<nav><select id="model" aria-label="Model"><option value="">All models</option></select><select id="cat" aria-label="Category"><option value="">All categories</option></select><select id="filter" aria-label="Result"><option value="">All results</option><option value="miss">Misses</option><option value="hit">Matches</option></select><input id="search" type="search" placeholder="Find a question or answer" aria-label="Search"></nav>
+<p id="count"></p><div id="answers"></div></main>
+<script>
+const {scores,cats,rows,names,labels}=/*DATA*/;
+const el=id=>document.getElementById(id);
+function put(parent,tag,text){let n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+function table(id,heads,data){let t=put(el(id),'table','');let h=t.insertRow();heads.forEach(x=>put(h,'th',x));for(let row of data){let tr=t.insertRow();row.forEach((x,i)=>{let td=put(tr,'td',x);if(id==='grid'&&i)td.style.background='rgba(37,164,125,'+x/20+')'})}}
+el('lead').textContent=scores[0].name+' led with '+scores[0].hits+' exact matches. '+[...scores].sort((a,b)=>a.mean-b.mean)[0].name+' had the lowest mean response time.';
+table('rank',['Model','Matches','One line','Mean ms','P95 ms','Tokens/s','Cutoffs','Errors'],scores.map(s=>[s.name,s.hits,s.singleLine,s.mean,s.p95,s.tps,s.cut,s.errors]));
+table('grid',['Category',...scores.map(s=>s.name)],cats.map((c,i)=>[c,...scores.map(s=>s.by[i])]));
+names.forEach((name,i)=>{el('model').add(new Option(labels[i],name));put(el('ids'),'p',labels[i]+' — '+name+' · '+rows.find(r=>r.model===name).digest.slice(0,12))});
+cats.forEach(c=>el('cat').add(new Option(c,c)));
+function show(){let list=el('answers');list.replaceChildren();let n=0;
+for(let i=1;i<=100;i++){let group=rows.filter(r=>r.id===i&&(!el('model').value||el('model').value===r.model)&&(!el('cat').value||el('cat').value===r.category)&&(!el('filter').value||el('filter').value===(r.ok?'hit':'miss'))&&[r.q,r.answer,r.key].join(' ').toLowerCase().includes(el('search').value.toLowerCase()));if(!group.length)continue;
+n+=group.length;let card=put(list,'article','');let q=group[0];put(card,'strong',i+' · '+q.category+' — '+q.q);put(card,'p','Accepted: '+q.key.split(';').join(' or '));for(let r of group){put(card,'b',labels[names.indexOf(r.model)]+' · '+(r.ok?'Match':'Miss')+' · '+r.ms+' ms · '+r.stop).className=r.ok?'':'miss';put(card,'pre',r.answer||r.error||'(empty)')}}
+el('count').textContent=n+' of 500 responses'}
+document.querySelectorAll('select,input').forEach(n=>n.oninput=show);show();
+</script></html>

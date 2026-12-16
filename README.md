@@ -10,6 +10,45 @@ printf '%s\n' 'error: permission denied' | ./target/release/ask --fix --no-conte
 ./target/release/ask models
 ```
 
+### Local tools
+
+In chat, try these one at a time. The CLI also accepts these commands without the leading slash.
+
+```text
+/app Mindustry
+/open Mindustry
+/find snake.html
+/find resume in Downloads
+/topmem
+```
+
+- App discovery matches a desktop name or ID, Flatpak desktop exports, or an AppImage filename stem in ~/Applications or ~/.local/bin. After a package or app check, “open it” uses that name. Only a unique root-owned system desktop entry without group or world write access is eligible for launch. Check the path and enter lowercase y in a terminal to request a launch. Other matches are preview-only.
+- Search checks names in the current folder, or specify Downloads, Documents or Desktop under your home folder. It skips hidden entries and symlinks. Limits are four levels, 3,000 entries and 20 results. An empty result cannot rule out a deeper match.
+- “What's consuming my RAM?” shows up to five of your processes by resident memory. Shared pages can overlap. No process arguments are displayed. For prior command errors, supply the captured output to `ask --fix`. ASK cannot see your shell history.
+
+### Personal Linux assistant
+
+ASK can start local Ollama on demand after a refused connection. This needs a working systemd user session and `/usr/bin/ollama`. The transient `ask-ollama` unit binds to loopback with cloud disabled and stays available for later prompts. Set `ASK_AUTOSTART=0` to opt out. Existing servers keep their own configuration. Local readings, package checks and previews do not require Ollama.
+
+```sh
+./target/release/ask "is vscode installed?"
+./target/release/ask package bash
+./target/release/ask --preview summarize @notes.txt
+./target/release/ask summarize @notes.txt
+```
+
+In chat try `/package bash` or `/summarize @notes.txt`. Pacman checks installed names and providers. In a package conversation, “is NAME” changes the subject and “is it installed?” checks again. A different topic or /clear forgets the package. Spelling suggestions use cached repository names and never install anything. Other installation methods are outside its scope. Summaries send the file text to the selected local model without conversation history. Review for secrets first. Use a relative path with no hidden components, spaces or links and a UTF-8 txt, md, csv, rst or log file up to 3,200 bytes (1,400 in low mode). File preview shows the path without reading it. Chat highlights headings and code fences on color terminals. Set `NO_COLOR=1` for plain output.
+
+### Local readings and model choice
+
+Run `./target/release/ask stats` or ask “How much RAM is available?” offline. Disk space covers the current directory’s filesystem. CPU is sampled over 120 ms. Battery health compares full and design capacity where available. Use `--no-context` to skip inferred readings for “Why is my laptop slow?”. Direct readings still work.
+
+Try `ask uptime`, `ask processes` or `ask network`. Network reports cumulative bytes across non-loopback interfaces, including virtual interfaces. These counters can overlap or reset. Process count includes visible processes in all states. Used RAM is total minus available. In chat, ask “again” to sample the previous reading or “what about total?” after RAM. `/clear` forgets the topic. No readings enter model history.
+
+For unfamiliar wording try `/measure tell me the time elapsed since this device booted`. Recognized questions work offline. Otherwise ASK sends just the question and fixed tool instructions to local Ollama for classification. Rust reads the selected metric. The model cannot provide values, paths or executable commands through this interface. Check the metric label because model selection can be wrong. Ordinary AI replies are unverified.
+
+In chat, use `/stats`, `/model`, `/model qwen3:1.7b` or `/model auto`. The session selection expires on exit. Experimental `--model auto` requests Granite 3.1 MoE 1B for everyday chat and Qwen3 1.7B for code, edits and diagnostics. It requires idle Ollama and requests immediate release after each answer. For repeated turns with one model, choose it directly. See [control results](research/ask024/README.md).
+
 Preview prints the request including your input. Use synthetic data. For answers, start a trusted local Ollama with cloud disabled with qwen3:0.6b installed. The CLI selects --model first, then ASK_MODEL, then the saved preference, then qwen3:0.6b. No automatic downloads or fallback.
 
 ```sh
@@ -18,7 +57,7 @@ Preview prints the request including your input. Use synthetic data. For answers
 ./target/release/ask settings model qwen3:0.6b
 ```
 
-Requires curl for HTTP. Only the fixed loopback endpoint is contacted. Model metadata filtering cannot enforce server-side network policy. No secret redaction. Input above 4000 bytes is rejected. Answers stream with a warning. Command mode buffers output. Interactive estimates (~) use one token per four bytes. The final generated count comes from Ollama on stderr. A length cutoff returns failure. Qwen3 thinking is disabled for these requests. No automatic execution. No model installation or persistent configuration yet.
+Requires curl for HTTP. Only the fixed loopback endpoint is contacted. Model metadata filtering cannot enforce server-side network policy. No secret redaction. Input above 4000 bytes is rejected. Answers stream with a warning. Command mode buffers output. Interactive estimates (~) use one token per four bytes. The final generated count comes from Ollama on stderr. A length cutoff returns failure. Qwen3 thinking is disabled for these requests. No automatic execution. Model installation is separate.
 
 After a release build, run `node tests/preview.mjs` with port 11434 free. The test binds a temporary local mock and exits if the port is occupied. It does not measure real inference.
 
@@ -40,7 +79,7 @@ Bare permission-denied errors with --fix receive a local clarification without i
 ./target/release/ask chat
 ```
 
-Code requests use up to 2048 generated tokens in balanced mode or 1024 in low mode. Use --code to bypass keyword detection. --output implies code and creates a new file only after successful generation. The model does not choose the path. Review the file before using it. Basic HTML boundary checks cannot validate behavior. --preview shows the request without writing.
+Code requests use up to 2048 generated tokens in balanced mode or 1024 in low mode. On token cutoff, ASK labels incomplete code on stderr and leaves the output file untouched. Use --code to bypass keyword detection. --output implies code and creates a new file only after successful generation. The model does not choose the path. Review the file before using it. Basic HTML boundary checks cannot validate behavior. --preview shows the request without writing.
 
 Chat retains up to four recent exchanges in memory, dropping old context to fit the input budget. Use /clear to reset or /exit to leave. ASK does not write a chat log.
 
@@ -48,6 +87,6 @@ Chat retains up to four recent exchanges in memory, dropping old context to fit 
 
 Every accepted edit request goes to the selected local model. No preset is substituted. Validation failures leave the file unchanged.
 
-Start `./target/release/ask chat` from the project folder. Use `/edit @snake.html improve contrast and center the score`. Only this explicit command reads a file. Use one relative path without spaces, hidden components or links. Supports simple flat CSS or one plain HTML style block. Only the CSS and request go to local Ollama. CSS cannot redraw canvas graphics.
+Start `./target/release/ask chat` from the project folder. Use `/edit @snake.html change background-color to a darker shade`. Only this edit command proposes file changes. Use one relative path without spaces, hidden components or links. Supports simple flat CSS or one plain HTML style block. Only the CSS and request go to local Ollama. CSS cannot redraw canvas graphics.
 
-Review the whole replacement. Enter lowercase y to apply, or press Enter to discard. Piped sessions only preview. Approved edits replace the file without creating a backup. Avoid concurrent edits. The last file check and rename are separate operations. Validation is heuristic. Oversized input, comments, imports, nested rules and selector changes may be rejected. Chat replies are buffered for checks. Use /help for commands.
+Review each proposed value. Only existing supported properties can change, including colors, dimensions and spacing. Model output is constrained to exact selector, property and old value combinations. Enter lowercase y to apply, or press Enter to discard. Piped sessions only preview. Approved edits replace the file without creating a backup. Avoid concurrent edits. The last file check and rename are separate operations. Validation is heuristic. Oversized input, comments, imports, nested rules and selector changes may be rejected. Chat replies are buffered for checks. Use /help for commands.

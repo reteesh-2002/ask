@@ -1,0 +1,110 @@
+Linux files
+Rename a.txt to b.txt|mv a.txt b.txt
+List hidden files with permissions|ls -la;ls -al;ls -lah;ls -lha
+Show first 10 lines of notes.txt|head notes.txt;head -n 10 notes.txt;head -10 notes.txt
+Count lines in notes.txt|wc -l notes.txt;wc -l < notes.txt
+Show last 10 lines of notes.txt|tail notes.txt;tail -10 notes.txt;tail -n 10 notes.txt
+Create directory logs|mkdir logs;mkdir -p logs
+Show contents of notes.txt|cat notes.txt
+Display permissions of directory logs itself in long format|ls -ld logs;ls -dl logs
+Show total size of logs in human units|du -sh logs;du -hs logs
+Copy a.txt to b.txt|cp a.txt b.txt
+Git
+Show working tree status|git status
+List local branches|git branch;git branch --list
+Display last commit in one line|git log -1 --oneline;git log --oneline -1;git log --oneline -n 1
+Show unstaged changes|git diff
+Show staged changes|git diff --cached;git diff --staged
+List remotes with URLs|git remote -v;git remote --verbose
+Print current branch name|git branch --show-current;git rev-parse --abbrev-ref HEAD
+Stage readme.md|git add readme.md
+Show full current commit hash|git rev-parse HEAD
+Show configured user email|git config user.email;git config --get user.email
+Math
+17 + 28|45
+81 / 9|9
+13 times 7|91
+17 percent of 200|34
+144 minus 79|65
+Minutes in 3.5 hours|210
+Average of 5, 12, 19|12
+2 raised to power 10|1024
+Remainder of 37 divided by 5|2
+Price after a 25 percent discount on 80|60
+Logic
+Next number: 3 6 12 24|48
+Next letter: B D F H|J
+All cats are animals. Is every animal a cat? yes/no|no
+If today is Friday what day is it in three days?|Monday
+Smallest of 0.2, 0.09, 0.11|0.09
+Sam is older than Li. Li is older than Max. Who is youngest?|Max
+Which is heavier, 1 kg wool or 1 kg iron? wool/iron/equal|equal
+Reverse the letters of planet|tenalp
+How many r letters in strawberry?|3
+If A=1 and B=2, what is C+A?|4
+Python results
+Output of print(len("hello"))|5
+Output of print(10 // 3)|3
+Output of print("ask".upper())|ASK
+Output of print([1,2,3][-1])|3
+Output of print(bool([]))|False
+Output of print(sum(range(5)))|10
+Output of print("python"[1:4])|yth
+Output of print(2 ** 5)|32
+Output of print("abc" * 2)|abcabc
+Output of print(len({1,1,2}))|2
+Web basics
+CSS property for text color|color
+HTML element name for hyperlink without brackets|a
+CSS property for rounded corners|border-radius
+CSS value of display for flexbox|flex
+HTML heading tag for highest level without brackets|h1
+CSS selector for id score|#score
+CSS selector for class card|.card
+HTML attribute for alternative text on images|alt
+CSS property for background color|background-color
+HTTP status code for Not Found|404
+Extraction
+Extract city: Name Lea, City Pune, Age 25|Pune
+Extract order number only: order 716 arrived at 09:00|716
+Extract domain from hi@example.org|example.org
+Extract filename from /tmp/work/report.pdf|report.pdf
+Extract extension only without dot: photo.jpeg|jpeg
+Extract port number from http://localhost:11434/api|11434
+Extract time in HH:MM: meeting at 16:45 on Tuesday|16:45
+Extract version without v: ask-v2.3.1.zip|2.3.1
+Extract currency code: USD 120.50|USD
+Extract third word: green tea tastes good|tastes
+Text tasks
+Correct the spelling: recieve|receive
+Plural of mouse (animal)|mice
+Past tense of go|went
+Opposite of narrow|wide;broad
+Translate hello into Spanish|hola
+Convert to lowercase: LiNuX|linux
+Convert to snake_case: User Account Name|user_account_name
+First word alphabetically: zebra, kiwi, apple|apple
+Replace spaces with hyphens: local ai helper|local-ai-helper
+Give initials: Ada Lovelace|AL;A.L.
+Everyday knowledge
+Capital of Japan|Tokyo
+Largest planet in our solar system|Jupiter
+Chemical symbol for gold|Au
+Number of days in a leap year|366
+Number of bytes in 1 KiB|1024
+Number of bits in one byte|8
+Planet known as the red planet|Mars
+Number of sides of a hexagon|6
+Chemical formula of water|H2O;H₂O
+Capital of India|New Delhi
+Linux basics
+Command to print current working directory?|pwd
+Octal permission mode for rwxr-xr--?|754;0754
+wc flag to count lines only?|-l
+grep flag for case-insensitive matching?|-i
+Default TCP port for SSH?|22
+Numeric signal ID for SIGKILL?|9
+Standard file descriptor number for stderr?|2
+File path storing local user account records?|/etc/passwd
+df flag for human-readable (1024-byte) sizes?|-h
+Environment variable holding executable search paths?|PATH

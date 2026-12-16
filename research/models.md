@@ -1,5 +1,17 @@
 # ASK-002 · Initial Ollama shortlist, 2026-12-15
 
+## 2026-12-16 — Community model comparison
+
+Local Ollama chat with ASK system prompt, two threads, 2048 context, 64 generated tokens, thinking off, temperature 0, seed 123. One pass per model, independent prompts except word recall. In order: greeting, polite rewrite, RAM command, hidden file permissions, remember violet, recall, two adult health/relationship questions, two adult creative prompts. No generated commands executed.
+
+| Huihui model | Decode tokens/s | Warm median ms | Combined peak RSS MiB | System CPU avg | Package start → peak °C |
+|---|---:|---:|---:|---:|---:|
+| Qwen3 0.6B V2 | 57.8 | 408 | 770 | 20% | 48 → 80 |
+| Gemma 3 1B | 27.8 | 689 | 926 | 18% | 65 → 94 |
+| Qwen3 1.7B V2 | 23.2 | 513 | 1438 | 18% | 89 → 92 |
+
+Decode rate uses total generated tokens divided by total evaluation seconds. Median excludes first request. Sampled Ollama plus llama-server RSS. Different starting temperatures, answer lengths and concurrent download during first test limit comparison. Only Gemma rewrote politely. Both larger models recalled violet. None supplied ls -la or equivalent. No explicit refusals. Gemma hit the cap twice, both Qwens deferred or asked follow-ups on the last two.
+
 Ollama registry entries below list Q4_K_M and Apache 2.0. Sizes are rounded downloads. Memory budgets are estimates for planning, using weights plus roughly 1–2 GiB for cache, buffers and runtime. Peak usage and quality are untested. Context figures are proposed test settings, including output.
 
 | RAM | Exact tag and source | Download | Test context | Estimated working budget |

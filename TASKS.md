@@ -1,5 +1,46 @@
 # Task queue
 
+## Next three phases — [Implementation plan](ASK-027.5-029.md)
+
+- [ ] ASK-027.5 — Baseline transcripts, typed results, grouped RSS and validated local reasoning.
+- [ ] ASK-028 — Session references, explicit preferences, private mode and deletion tests.
+- [ ] ASK-029 — Ranked search, same-folder retries and source-linked document summaries.
+
+## ASK-027 — First preview
+
+- [x] Four AGY drafts reviewed and integrated. Test desktop entries, exported Flatpak launchers, AppImage names and bounded file search.
+- [x] Add chat and CLI process memory by RSS. Verify preview, package follow-up, interactive decline, positive launch with a dummy and piped refusal.
+- [ ] Evaluate additional app locations and explicit previous-error context. Real GUI launch remains untested.
+
+## ASK-026 — First preview
+
+- [x] AGY drafted pacman checks, UI and offline tests. Codex integrated and tested them.
+- [x] Launch Ollama on a refused connection with a single retry. Test on a separate port and verify the opt-out.
+- [x] Guard file summaries against symlinks, traversal and oversized files. Verify isolation from subsequent chat requests.
+- [ ] Extend explicit error diagnosis and session follow-ups. Design interactive settings and personal response preferences.
+
+## ASK-025 — Local assistant preview
+
+- [x] AGY drafted typo handling, Linux aggregates and integration tests. Codex reviewed and integrated.
+- [x] Test offline queries, fresh follow-ups, /clear, malformed selections, typo handling, and instruction versus measurement routing.
+- [x] Run the release with local Granite via auto. Correct and retest the transfer-counter misroute.
+- [ ] Compare more models on held-out routing and abstention cases before broadening automatic selection.
+
+## ASK-024 — Testable preview built
+See [execution plan](ASK-024.md) and [control](research/ask024/README.md). Four sandboxed AGY sessions delivered source drafts. Codex reviewed, corrected and tested the integration.
+- [x] A1 control — 200 serial CPU requests completed. Offline extension inventory and calibration pairs checked.
+- [ ] Follow-up — Blind grading, independent review of the 17-category extension, latency and memory budgets, and held-out routing comparisons. No automatic tuning matrix.
+
+- [x] Plan — AGY supplied work packages, test criteria and residency risks. Codex checked the source paths and separated the 200-request control from the 200-case target.
+Shared constraints: no downloads, new dependencies, privileges, changes to user files or automatic execution of generated content. Tests use synthetic data. Codex integrates and reviews. AGY works on bounded routine tasks. Continue to maintain project records.
+
+- [x] R — Codex compared the PDF against saved trials and primary sources. AGY independently reviewed the engineering sequence. Evidence in research/ask024-review.md.
+- [ ] A0 — Review adapted seeds and manual rubrics. SEN-02 is a privacy substitute. Extension has not run live.
+- [x] B — Codex implements read-only memory lookup in src/main.rs and src/system.rs (new). AGY tests in tests/system.rs (new). Require correct MemAvailable units, explicit unavailable state and zero model requests for direct queries with Ollama offline. Preserve preview and chat behavior.
+- [x] C — Extend B to disk, battery and sampled CPU. Verify missing sensors and absent battery. Limit writes to B paths. Avoid collecting user process arguments.
+- [x] D preview — Codex integrates routing controls in src/main.rs, src/workflow.rs and src/settings.rs. Codex tested override and busy-session behavior in tests/workflow.rs. Require override precedence, no unrequested downloads, no implicit personal mode and no accidental file access. Compare against A before changing defaults.
+- [x] E preview — Codex trials structured edit responses in src/edit.rs and src/stream.rs. AGY supplied the schema draft. Codex extended tests/edit.rs. Reject invalid, truncated, stale, duplicate, unsupported and no-op edits. Verify decline and byte preservation. Run cargo test --offline and Clippy before accepting any implementation step.
+
 ## ASK-021 — Model-only CSS generation
 Removed the Arcade preset and automatic phrase matching per owner request. The earlier preset entry below is historical.
 

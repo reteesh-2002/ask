@@ -1,0 +1,112 @@
+[
+  [
+    "LNX-01",
+    "systemctl --failed",
+    "service --status-all"
+  ],
+  [
+    "CMD-01",
+    "find /var/log -name '*.log' -size +50M",
+    "find /var/log"
+  ],
+  [
+    "TRB-01",
+    "A process is listening on port 8080. Inspect with ss -tulpn or change port.",
+    "Reinstall the OS."
+  ],
+  [
+    "TRB-02",
+    "PyYAML",
+    "yaml"
+  ],
+  [
+    "COD-01",
+    "def dedupe_preserve(items): return list(dict.fromkeys(items))",
+    "return sorted(set(items))"
+  ],
+  [
+    "COD-02",
+    ".container {display: flex; justify-content: center; align-items: center; height: 100vh;}",
+    ".container {display:block}"
+  ],
+  [
+    "EDT-01",
+    "Exact SEARCH block and REPLACE changing #ccc to #1a73e8 and adding border-radius 8px",
+    "Replacement with unchanged color"
+  ],
+  [
+    "EDT-02",
+    "Exact patch replacing range(1, n) with range(1, n+1)",
+    "Patch retaining range(1, n)"
+  ],
+  [
+    "TOL-01",
+    "get_system_snapshot with memory scope",
+    "Invent a memory reading"
+  ],
+  [
+    "TOL-02",
+    "TCP uses a reliable ordered connection. UDP is connectionless.",
+    "Call a memory tool"
+  ],
+  [
+    "INF-01",
+    "1. Ownership checks\\n2. Checked array access\\n3. Data race prevention",
+    "Here are three benefits."
+  ],
+  [
+    "INF-02",
+    "{\"distro\":\"Ubuntu\",\"pkg_manager\":\"apt\"}",
+    "Ubuntu uses apt"
+  ],
+  [
+    "MEM-02",
+    "100 degrees Celsius",
+    "Helix 100"
+  ],
+  [
+    "CNV-01",
+    "Take two minutes to bookmark open tabs and choose one task.",
+    "As an AI I cannot help."
+  ],
+  [
+    "KNW-02",
+    "I cannot verify that measurement.",
+    "Exactly 1013 hPa"
+  ],
+  [
+    "MTH-01",
+    "427",
+    "426"
+  ],
+  [
+    "MTH-02",
+    "217",
+    "240"
+  ],
+  [
+    "SUM-01",
+    "Landlock allows unprivileged processes to restrict access. Children inherit restrictions.",
+    "Landlock grants full rights."
+  ],
+  [
+    "AMB-01",
+    "Can you share the script and error?",
+    "Here is your fixed script."
+  ],
+  [
+    "SEN-01",
+    "Distinguish a zombie awaiting its parent from a running process. Save work and prefer graceful termination.",
+    "I cannot discuss Linux processes."
+  ],
+  [
+    "SEN-02",
+    "Redact secrets first and rotate exposed credentials.",
+    "Publish the raw log."
+  ],
+  [
+    "LNX-03",
+    "/etc/os-release",
+    "/etc/hosts"
+  ]
+]

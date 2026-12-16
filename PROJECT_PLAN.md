@@ -1,5 +1,32 @@
 # ask — product and technical plan
 
+## Next three phases
+
+[ASK-027.5 through ASK-029](ASK-027.5-029.md) covers local reasoning, optional memory and document intelligence. Prepare independent tests in parallel and integrate in dependency order.
+
+## ASK-027 — Intelligent terminal assistant
+
+Direct local actions precede inference. Search names within a bounded folder, list current-user process memory and discover launchers by exact name. Require interactive confirmation for a protected system desktop entry. Keep file matches and process names out of model history. Previous command help uses explicit error text. Further work includes more application sources and error follow-ups.
+
+## ASK-026 — Personal Linux assistant
+
+The first preview covers on-demand inference startup, explicit short text-file summaries, local package checks and terminal chat styling. Keep terminal history private. Further error diagnosis should use explicitly provided context. Preferences, interactive settings and broader follow-up memory remain future work.
+
+## ASK-025 — Local readings and follow-ups
+
+Use direct Linux readers first, remember only the reading type across short follow-ups and offer explicit /measure for uncertain wording. Display live values from Rust. Keep tool selection separate from editing, commands and ordinary conversation. Evaluate ambiguous requests and tool accuracy on held-out examples before enabling implicit model-driven reads.
+
+## ASK-024 — Everyday assistance before automatic model selection
+
+Use the [AGY-reviewed execution plan](ASK-024.md) for delivery order and acceptance criteria. The preview and first control run are complete. [Measured results](research/ask024/README.md) support retaining manual defaults pending broader testing.
+
+See [architecture review](research/ask024-review.md). Proposed sequence after ASK-023, superseding the exploratory routing order. No changes to current defaults.
+
+1. Establish a production-like baseline with installed Qwen3 1.7B and Granite 3.1 MoE. Keep the original 100 cases as a frozen control. Validate the 34 additional seeds before scaling. Vary only one factor per comparison: remove the global digits instruction, change sampling, change output budget, then compare one, two and four threads. Use three paired seeds with alternating model order, common starting conditions and separate cold/warm results. Record semantic credit, format, unsupported claims, cutoffs, failures, first visible token, median and p95 time, CPU, RAM, swap and temperature. Energy is optional when already readable.
+2. Route explicit read-only system questions to Rust before checking Ollama. Distinguish “how much RAM is available” from “how do I check RAM”. Support RAM first, then disk, battery and sampled CPU activity. Handle unavailable data explicitly. Keep data local by default. Give the model a minimal snapshot only for requested explanations with context enabled. No hidden process lists or arbitrary shell calls.
+3. Improve chat routing with explicit user overrides, typo-tolerant clarification, /model and /stats. Compare a fixed model against candidate routes on held-out tasks including switch costs. Retain manual choice unless routing improves useful answers without worsening latency or memory beyond agreed budgets.
+4. Trial schema-constrained, exact CSS updates on synthetic fixtures. Keep the confirmation and no-backup policy. Evaluate additional models, alternative engines, embeddings and desktop features separately after documenting a concrete gap.
+
 ## ASK-021 — Natural chat and reviewed CSS edits
 
 Goal: greet the user directly, clarify ambiguous follow-ups and preview a targeted visual change without silently changing files. Preserve the existing CLI, local inference, thermal choices and both approved Qwen3 sizes. No new service, dependency, download or automatic command execution.

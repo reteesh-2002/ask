@@ -1,6 +1,40 @@
 # Project state
 
-ASK-021 update: Approved edits no longer create backups. Existing backups are untouched.
+ASK-027.5, ASK-028 and ASK-029 planned. ASK-027 remains the current preview.
+
+Planning only. See ASK-027.5-029.md. Git main has no configured remote or upstream. The latest local commit is 02cbf62 and subsequent preview work is uncommitted.
+
+ASK-027 preview built · 49 tests passed · local app discovery, file search and process memory.
+
+Four sandboxed AGY sessions supplied search, RSS parsing, desktop parsing and CLI test drafts. Codex integrated and corrected the chat fixture. No individual AGY skill invocation verified. Formatting, Clippy, offline tests and release build passed. Live checks found Mindustry and returned five RSS rows. Decline and piped approval were tested with the real binary. An isolated build substituted a dummy launcher to test the affirmative path. No application was opened. Flatpak and AppImage discovery tested with fixtures.
+
+ASK-026 package follow-ups · pacman checks now retain the current package across short follow-ups and suggest unique cached spelling matches. AGY drafted the chat regression test. Codex verified the reported transcript locally.
+
+ASK-026 preview built · on-demand Ollama, summaries, package checks and chat formatting.
+
+Three sandboxed AGY print sessions supplied package, UI and CLI test drafts. Codex integrated and verified. No individual AGY skills confirmed. Live release checks found VS Code through pacman and summarized a synthetic note. A temporary build using a separate loopback port and unit verified cold startup, disabled startup, offline preview and reuse. Only the test unit was stopped. No downloads or new permanent services.
+
+ASK-025 preview built · 30 tests passed · live tool selection verified.
+
+Three sandboxed AGY print sessions drafted intent normalization, aggregate Linux readers and offline tests. Codex integrated and tested the release. No individual AGY skill use verified. Granite initially selected RAM for transfer counters. Added direct handling and conflicting-keyword rejection. Live auto replay returned uptime and network readings for two novel phrasings plus three offline responses, zero failures. Temporary loopback Ollama stopped after testing. Defaults unchanged. No downloads. Model selection outside the tested phrasings remains experimental.
+
+Code cutoff previews added · offline tests and Clippy passed · release rebuilt.
+
+Code requests now target a shorter response. Token-limit errors show incomplete code on stderr without writing the target or adding partial answers to chat history. Mocked both Ollama endpoints. Live Gemma completion remains unverified.
+
+Replayed all three reported RAM phrasings offline with zero model requests. Checked available and total GiB against /proc/meminfo. The matcher handles common typos and wording variants while leaving how-to and purchasing questions on the assistant path.
+
+Four parallel sandboxed AGY print sessions supplied the scorer, Linux readers, CLI tests and edit schema. Codex integrated the changes and personally ran formatting, Clippy, the offline suite, release build and live smoke tests. No skill invocation inside AGY was verified. The release supports offline stats, session model choice, opt-in auto routing and structured CSS previews. A real two-turn auto session switched once. A temporary CSS test initially proposed extra padding. After restricting the schema and validator it proposed the requested color alone. No game files changed.
+
+See research/ask024/README.md for benchmark caveats and remaining evaluation. Defaults unchanged. No installations or publication. No AGY jobs left running.
+
+Reviewed the supplied architecture research and obtained AGY feedback. See research/ask024-review.md, PROJECT_PLAN.md and TASKS.md. No implementation or new inference trials in this review. ASK-023 results remain in research/ask023/report.md.
+
+2026-12-16 — AGY designed the protocol, contributed Linux questions and formatted aggregate results. Codex ran local Ollama trials and verified the interactive report in research/ask022/report.html. No defaults changed. Previous Gemma installation verified.
+
+2026-12-16 — huihui_ai/gemma3-abliterated:1b-q4_K_M (7f4e77b1e9cd, 806 MB) verified by Ollama and listed in ASK. See research/models.md for results.
+
+2026-12-16 — Owner approved both community downloads. Ollama verified SHA-256 for huihui_ai/qwen3-abliterated:0.6b-v2-q4_K_M (027f06ec2683) and huihui_ai/qwen3-abliterated:1.7b-v2-q4_K_M (6bd3771e56ee). Use --model or ASK_MODEL. Default unchanged. Community model quality untested.
 
 2026-12-16 — Baseline bc4016e passed three offline Rust tests. Codex inspected chat, streaming and output paths. One sandboxed AGY planning run returned four risks. Subsequent AGY test and documentation handoffs recorded in TASKS.md. Preserve untracked snake.html and tracked examples/snake.html. See PROJECT_PLAN.md for scope. No background agent is running.
 

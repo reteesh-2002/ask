@@ -1,5 +1,17 @@
 # Decision register
 
+ASK-027 — Local commands do not use model output as launch targets. Only one exact, protected system desktop entry may be passed to gio after a fresh terminal y. Other sources are discovery-only. Search filenames rather than file contents. Expose only current-user process names and RSS on explicit request. Do not inspect shell history.
+
+ASK-026 — Use a transient systemd user unit on localhost for on-demand startup. Only retry a failed connection once. Leave existing servers alone. Query pacman with a validated argument and no shell. Summaries require an explicit path, use the guarded workspace reader and never enter conversation history. Chat styling respects NO_COLOR and plain-text pipes.
+
+ASK-025 — Limit model-assisted measurement to explicit /measure. Permit only seven fixed read-only choices or abstention, with no model-supplied arguments. Reject conflicting recognized topics. Ordinary questions may still produce unreliable model text. Follow-ups resample the last local metric and /clear drops the reference. Expose only aggregate non-loopback transfer counters and visible process counts.
+
+ASK-024 preview — Keep model defaults unchanged. Auto is an explicit choice, defers on occupied Ollama and requests zero keep-alive. Read Linux counters locally and use fixed /usr/bin/df for the current filesystem. Never put local measurements in chat history. Limit structured CSS edits to recognized existing declarations with matching old values. The model supplies new values. A live over-edit led to filtering explicitly named properties before inference and checking them again before preview.
+
+ASK-024 sequencing — Start offline RAM and benchmark fixtures independently. Delay Ollama validation until an inference turn. AGY highlighted overlap during model changes. Use a runner-level residency check for live comparisons so measurement does not depend on a finished router. Never unload unrelated sessions. Keep model and thread defaults pending evidence.
+
+ASK-024 review — Keep Ollama as the working baseline. Prioritize native read-only telemetry and controlled comparisons. The report's model ranking, four-thread recommendation, runtime migration and thermal policy remain proposals. Require local measurements before changing defaults. AGY independently recommended isolating the experiments. See research/ask024-review.md.
+
 2026-12-16 — Removed automatic CSS backups per owner preference. Keep explicit confirmation and stale-file checks.
 
 2026-12-16 — ASK-021 preview uses native chat messages, buffered replies, explicit /edit, whole-block CSS preview and interactive confirmation. Linux-only file checks. No general HTML parser. Concurrent modification during the final rename window remains possible. Retain user model selection despite inconsistent recall.
