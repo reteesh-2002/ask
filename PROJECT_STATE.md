@@ -1,5 +1,9 @@
 # Project state
 
+CSS chat follow-up fixed · 57 tests passed · release rebuilt.
+
+AGY drafted the clarification regression test. Codex corrected its chat invocation and tested the complete conversation using a synthetic HTML file. One Qwen call proposed three colors in 4.4 seconds. No rendering or changes to user files. Preview-only and declined requests no longer count as failures.
+
 ASK-027.5 to ASK-029 preview built · 55 tests passed · local commits only.
 
 Baseline 65b56dd, grouped memory 00525f1, preferences be2253c and ranked search with line digests c6670f8. Three parallel sandboxed AGY sessions supplied grouping, storage and ranking drafts. Codex integrated, tested and refined them. No remote configured. Personal files and generated results remain untracked.

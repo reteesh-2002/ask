@@ -167,6 +167,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
     };
     let mut reading = None;
     let mut search: Option<crate::local::Search> = None;
+    let mut pending_edit: Option<(String, bool)> = None;
     let mut piped_open = false;
     let mut package: Option<String> = None;
     let mut local_reads = 0;
@@ -201,6 +202,65 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             continue;
         }
         let previous_package = package.take();
+        let mut followup = String::new();
+        let previous = pending_edit.take();
+        let question = if q == "?" {
+            "?".to_owned()
+        } else {
+            q.trim_end_matches('?').to_ascii_lowercase()
+        };
+        if let Some((name, explicit)) = previous {
+            if matches!(
+                question.as_str(),
+                "what do you mean" | "what do u mean" | "why" | "?" | "how" | "what"
+            ) {
+                println!(
+                    "I need a visual change for {name}. Use /edit @{name} css for AI-selected colors, or /edit @{name} change background-color to navy. You review the diff before saving."
+                );
+                pending_edit = Some((name, explicit));
+                continue;
+            }
+            if explicit && question == "css" {
+                followup = format!("/edit @{name} css");
+            }
+        }
+        let q = if followup.is_empty() { q } else { &followup };
+        let explicit = q.starts_with("/edit ");
+        let words = q.split_whitespace().collect::<Vec<_>>();
+        if q == "/edit" {
+            println!("Use /edit @file.html css or /edit @file.css instruction.");
+            continue;
+        }
+        if (explicit && words.len() == 2)
+            || (!q.starts_with('/')
+                && words
+                    .iter()
+                    .any(|w| matches!(*w, "edit" | "eddit" | "update" | "redesign")))
+        {
+            let files = words
+                .iter()
+                .map(|w| w.trim_start_matches('@'))
+                .filter(|w| w.ends_with(".html") || w.ends_with(".css"))
+                .collect::<Vec<_>>();
+            if let [name] = files.as_slice() {
+                let name = clean(name);
+                reading = None;
+                search = None;
+                println!(
+                    "For {name}, use /edit @{name} css to preview a new AI-generated color palette. No file changed."
+                );
+                let confirmed = explicit && words[1].strip_prefix('@') == Some(name.as_str());
+                if confirmed {
+                    println!("You can also reply css now, or /cancel.");
+                }
+                pending_edit = Some((name, confirmed));
+                continue;
+            }
+        }
+        if q == "/cancel" {
+            println!("Cancelled.");
+            continue;
+        }
         if let Some(path) = q.strip_prefix("/digest @") {
             reading = None;
             search = None;
@@ -360,7 +420,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             _ if q.starts_with("/edit ") || summary.is_some() || measure_request.is_some() => {}
             "/help" => {
                 println!(
-                    "/memory · /remember · /forget\n/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /digest @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
+                    "/edit @page.html css · /cancel\n/memory · /remember · /forget\n/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /digest @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @page.html css · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
                 );
                 continue;
             }

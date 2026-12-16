@@ -106,6 +106,8 @@ Chat retains up to four recent exchanges in memory, dropping old context to fit 
 
 ### Reviewed CSS editing (Linux preview)
 
+Use `/edit @page.html css` to ask the selected model for a new palette across up to eight existing color declarations. Alternatively enter `/edit @page.html` and reply `css` or `/cancel`. Inspect contrast before accepting. This shorthand leaves dimensions, layout and scripts unchanged.
+
 Every accepted edit request goes to the selected local model. No preset is substituted. Validation failures leave the file unchanged.
 
 Start `./target/release/ask chat` from the project folder. Use `/edit @snake.html change background-color to a darker shade`. Only this edit command proposes file changes. Use one relative path without spaces, hidden components or links. Supports simple flat CSS or one plain HTML style block. Only the CSS and request go to local Ollama. CSS cannot redraw canvas graphics.
