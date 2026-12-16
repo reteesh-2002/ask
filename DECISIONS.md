@@ -1,5 +1,7 @@
 # Decision register
 
+ASK-030 — User input selects one new folder under ~/Downloads. The model receives the HTML task only. Display the destination and generated source before accepting interactive y or yes. Never run the output or replace existing folders.
+
 ASK-027.5 through ASK-029 — Local observations are rendered from Rust. The optional model chooses a bounded action or source-line references only. Explicit style and model preferences are the only new persistent memory. Keep search references session-local. PDF extraction and a larger routing comparison remain separate.
 
 ASK-027 — Local commands do not use model output as launch targets. Only one exact, protected system desktop entry may be passed to gio after a fresh terminal y. Other sources are discovery-only. Search filenames rather than file contents. Expose only current-user process names and RSS on explicit request. Do not inspect shell history.

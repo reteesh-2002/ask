@@ -1,5 +1,10 @@
 # Task queue
 
+## ASK-030 — Chat project preview
+
+- [x] Split destination from source generation. Confirm new HTML projects interactively and test no overwrite, traversal, link refusal, incomplete answers and cancellation.
+- [ ] Broader code-quality evaluation and project editing remain open.
+
 ## Three-phase preview verified
 
 - [x] Local baseline, three AGY handoffs and independent release tests.

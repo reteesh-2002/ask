@@ -1,5 +1,9 @@
 # ask · Rust CLI preview
 
+### New HTML projects in chat
+
+Try `/project 1 create an original falling-block game with keyboard controls`. ASK proposes `~/Downloads/1/index.html` and asks your local model for one HTML document. Review the source and answer `y` or `yes` at the interactive save prompt. Enter declines. ASK requires an existing Downloads directory, a new folder name and a live terminal. Names accept letters, digits, underscores and hyphens. No generated code is run. Structural checks cannot establish playability or safety. Plain coding replies remain display-only.
+
 ### Three-phase preview
 
 Start `./target/release/ask chat --model auto` and try these lines individually.

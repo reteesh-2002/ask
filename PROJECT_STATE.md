@@ -1,5 +1,9 @@
 # Project state
 
+ASK-030 project creation preview · Qwen generated HTML and confirmed save passed in a temporary HOME.
+
+AGY drafted parser tests. Codex implemented and tested the project flow. The live fixture contained keyboard input, score and restart handlers. No generated code was executed and gameplay is unverified. No user project was created.
+
 CSS chat follow-up fixed · 57 tests passed · release rebuilt.
 
 AGY drafted the clarification regression test. Codex corrected its chat invocation and tested the complete conversation using a synthetic HTML file. One Qwen call proposed three colors in 4.4 seconds. No rendering or changes to user files. Preview-only and declined requests no longer count as failures.

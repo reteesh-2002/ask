@@ -169,6 +169,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
     let mut search: Option<crate::local::Search> = None;
     let mut pending_edit: Option<(String, bool)> = None;
     let mut piped_open = false;
+    let mut project_done = false;
     let mut package: Option<String> = None;
     let mut local_reads = 0;
     let mut history = std::collections::VecDeque::<[Value; 2]>::new();
@@ -202,6 +203,39 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             continue;
         }
         let previous_package = package.take();
+        if std::mem::take(&mut project_done)
+            && matches!(q.to_ascii_lowercase().as_str(), "y" | "yes" | "n" | "no")
+        {
+            println!("No project save is pending.");
+            continue;
+        }
+        if let Some(request) = crate::project::parse(q) {
+            project_done = true;
+            reading = None;
+            search = None;
+            pending_edit = None;
+            match request {
+                Ok((name, task)) => {
+                    turns += 1;
+                    if let Err(e) = crate::project::run(name, task, &base, &mut stdin) {
+                        failures += 1;
+                        eprintln!("{}", clean(&e))
+                    }
+                }
+                Err(e) => eprintln!("{}", clean(&e)),
+            }
+            continue;
+        }
+        if matches!(q.to_ascii_lowercase().as_str(), "yes" | "y")
+            && history
+                .back()
+                .is_some_and(|pair| pair[0]["content"].as_str().is_some_and(coding))
+        {
+            println!(
+                "No save is pending. Use /project NAME DESCRIPTION to create a new HTML project in Downloads."
+            );
+            continue;
+        }
         let mut followup = String::new();
         let previous = pending_edit.take();
         let question = if q == "?" {

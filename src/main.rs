@@ -9,6 +9,7 @@ mod memory;
 mod packages;
 mod personal;
 mod preferences;
+mod project;
 mod rank;
 mod readings;
 mod schema;
