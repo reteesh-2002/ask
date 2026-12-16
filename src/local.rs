@@ -7,12 +7,14 @@ pub enum Tool<'a> {
     App(&'a str),
     Open(&'a str),
     Memory,
+    Raw,
     LastError,
 }
 pub fn parse<'a>(q: &'a str, previous: Option<&'a str>) -> Option<Tool<'a>> {
     let text = q.trim().strip_prefix('/').unwrap_or(q.trim());
     let lower = text.trim_end_matches('?').to_ascii_lowercase();
     match lower.as_str() {
+        "topmem raw" => return Some(Tool::Raw),
         "topmem"
         | "what is consuming my ram"
         | "what's consuming my ram"
@@ -56,14 +58,15 @@ impl Tool<'_> {
             Self::Find(v) => ("find", *v),
             Self::App(v) => ("application", *v),
             Self::Open(v) => ("open", *v),
-            Self::Memory => ("process memory", ""),
+            Self::Memory | Self::Raw => ("process memory", ""),
             Self::LastError => ("error help", ""),
         };
         if preview {
             return Ok(serde_json::json!({"local":key,"query":value}).to_string());
         }
         match self {
-            Self::Memory => Ok(crate::memory::top()),
+            Self::Memory => Ok(crate::memory::report(crate::memory::View::Grouped)),
+            Self::Raw => Ok(crate::memory::report(crate::memory::View::Raw)),
             Self::LastError => Ok(concat!(
                 "I cannot see previous shell output. Paste the error without secrets, ",
                 "or pipe captured output into ask --fix."

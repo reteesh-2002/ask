@@ -2,7 +2,13 @@
 use std::fs;
 use std::path::Path;
 
-pub fn top() -> String {
+use serde_json::{Value, json};
+pub enum View {
+    Raw,
+    Grouped,
+    Analyze(Value),
+}
+pub fn report(view: View) -> String {
     let Ok(self_status) = fs::read_to_string("/proc/self/status") else {
         return "Process readings unavailable".into();
     };
@@ -28,12 +34,85 @@ pub fn top() -> String {
     if procs.is_empty() {
         return "Process readings unavailable".into();
     }
+    if !matches!(view, View::Raw) {
+        let groups = crate::group::group(procs);
+        let mut lines = Vec::new();
+        for (i, (name, count, kib)) in groups.iter().take(5).enumerate() {
+            lines.push(format!(
+                "{}{} · {:.1} MiB across {count} process{}",
+                if i == 0 { "Largest group · " } else { "" },
+                name,
+                *kib as f64 / 1024.,
+                if *count == 1 { "" } else { "es" }
+            ));
+        }
+        lines.push(
+            "Grouped by process name. Shared RSS pages can be counted more than once.".into(),
+        );
+        let sample = crate::system::sample_ram();
+        if let Some((used, total)) = sample {
+            lines.push(format!(
+                "{:.2} GiB available of {:.2} GiB. One sample cannot establish memory pressure.",
+                (total - used) as f64 / 1048576.,
+                total as f64 / 1048576.
+            ));
+        } else {
+            lines.push("System RAM unavailable.".into())
+        }
+        if let View::Analyze(mut body) = view {
+            let evidence = json!({"groups":groups.iter().take(5).map(|(_,count,kib)|json!({"count":count,"rss_mib":*kib as f64/1024.})).collect::<Vec<_>>(),"available_percent":sample.map(|(u,t)|100.*(t-u) as f64/t as f64)});
+            lines.push(match advise(&mut body, evidence, groups[0].1) {
+                Ok(text) => text.to_owned(),
+                Err(e) => format!("Local readings only · {e}"),
+            })
+        }
+        return lines.join("\n");
+    }
     format!(
         "Your five largest visible processes by RSS (shared pages can overlap)\n{}",
         format_top(&mut procs)
     )
 }
 
+fn advise(body: &mut Value, evidence: Value, count: usize) -> Result<&'static str, String> {
+    crate::route(body, false, false)?;
+    body["system"] = json!(
+        "Choose a safe next step for interpreting RSS. windows for a multi-process leader, compare for a follow-up sample, or inspect for detailed per-process readings. Return only JSON."
+    );
+    body["prompt"] = json!(evidence.to_string());
+    body["format"] = json!({"type":"object","required":["step"],"additionalProperties":false,"properties":{"step":{"type":"string","enum":["windows","compare","inspect"]}}});
+    body["options"]["num_predict"] = json!(24);
+    body["options"]["temperature"] = json!(0);
+    let answer = crate::stream::generate(body, crate::stream::Output::Buffered)?;
+    validate(&answer, count)
+}
+fn validate(raw: &str, count: usize) -> Result<&'static str, String> {
+    let bad = "Unverified suggestion withheld";
+    let v: Value = serde_json::from_str(raw).map_err(|_| bad)?;
+    if v.as_object().is_none_or(|obj| obj.len() != 1) {
+        return Err(bad.into());
+    }
+    match v["step"].as_str() {
+        Some("windows") if count > 1 => Ok(
+            "Review unused windows in the largest group, then sample again before closing anything important.",
+        ),
+        Some("compare") => Ok("Repeat /topmem during a slowdown and compare available memory."),
+        Some("inspect") => {
+            Ok("Run /topmem raw to check whether a single process dominates the group.")
+        }
+        _ => Err(bad.into()),
+    }
+}
+#[test]
+fn rejects_invented_advice() {
+    for raw in [
+        r#"{"step":"windows"}"#,
+        r#"{"step":"compare","available":123}"#,
+        "run command",
+    ] {
+        assert!(validate(raw, 1).is_err())
+    }
+}
 fn parse_uid(status: &str) -> Option<u32> {
     status.lines().find_map(|line| {
         line.strip_prefix("Uid:")?

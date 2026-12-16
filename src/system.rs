@@ -61,6 +61,9 @@ pub fn battery() -> String {
     }
 }
 
+pub fn sample_ram() -> Option<(u64, u64)> {
+    parse_meminfo(&fs::read_to_string("/proc/meminfo").ok()?)
+}
 fn parse_meminfo(content: &str) -> Option<(u64, u64)> {
     let mut total_kib = None;
     let mut avail_kib = None;

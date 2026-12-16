@@ -195,6 +195,17 @@ pub fn chat(mut base: Value, mut source: &str, context: bool) -> Result<(), Stri
             continue;
         }
         let previous_package = package.take();
+        if matches!(q, "/analyze ram" | "/analyze memory") {
+            reading = None;
+            turns += 1;
+            println!(
+                "{}",
+                clean(&crate::memory::report(crate::memory::View::Analyze(
+                    base.clone()
+                )))
+            );
+            continue;
+        }
         if let Some(tool) = crate::local::parse(q, previous_package.as_deref()) {
             reading = None;
             local_reads += 1;
@@ -282,7 +293,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool) -> Result<(), Stri
             _ if q.starts_with("/edit ") || summary.is_some() || measure_request.is_some() => {}
             "/help" => {
                 println!(
-                    "/app NAME · /open NAME · /find NAME [in Downloads] · /topmem\n/package NAME · /summarize @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
+                    "/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
                 );
                 continue;
             }

@@ -1,6 +1,7 @@
 mod apps;
 mod desktop;
 mod edit;
+mod group;
 mod intent;
 mod local;
 mod memory;
