@@ -71,9 +71,7 @@ pub fn explain(base: &Value, source: &str, q: &str, context: bool) -> String {
         return "Use /route QUESTION".into();
     }
     if let Some(tool) = crate::local::parse(q, None) {
-        return tool
-            .run(true, &mut std::io::stdin().lock())
-            .unwrap_or_else(|e| e);
+        return tool.preview();
     }
     if let Some(info) = crate::system::lookup(q, true, context) {
         return info;

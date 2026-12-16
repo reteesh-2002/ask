@@ -49,11 +49,7 @@ pub fn parse<'a>(q: &'a str, previous: Option<&'a str>) -> Option<Tool<'a>> {
     }
 }
 impl Tool<'_> {
-    pub fn run(
-        &self,
-        preview: bool,
-        input: &mut (impl BufRead + IsTerminal),
-    ) -> Result<String, String> {
+    pub fn preview(&self) -> String {
         let (key, value) = match self {
             Self::Find(v) => ("find", *v),
             Self::App(v) => ("application", *v),
@@ -61,8 +57,15 @@ impl Tool<'_> {
             Self::Memory | Self::Raw => ("process memory", ""),
             Self::LastError => ("error help", ""),
         };
+        serde_json::json!({"local":key,"query":value}).to_string()
+    }
+    pub fn run(
+        &self,
+        preview: bool,
+        input: &mut (impl BufRead + IsTerminal),
+    ) -> Result<String, String> {
         if preview {
-            return Ok(serde_json::json!({"local":key,"query":value}).to_string());
+            return Ok(self.preview());
         }
         match self {
             Self::Memory => Ok(crate::memory::report(crate::memory::View::Grouped)),
