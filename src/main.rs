@@ -21,6 +21,7 @@ mod steps;
 mod stream;
 mod system;
 mod ui;
+mod web;
 mod workflow;
 use serde_json::{Value, json};
 use std::{

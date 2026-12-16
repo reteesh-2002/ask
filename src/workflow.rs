@@ -203,6 +203,16 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             continue;
         }
         let previous_package = package.take();
+        if let Some(text) = q.strip_prefix("/web ") {
+            reading = None;
+            search = None;
+            pending_edit = None;
+            match crate::web::research(text, &mut stdin) {
+                Ok(v) => println!("{}", clean(&v)),
+                Err(e) => eprintln!("{}", clean(&e)),
+            }
+            continue;
+        }
         if q.starts_with("/plan ") || q.starts_with("/run ") {
             reading = None;
             search = None;
