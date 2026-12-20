@@ -1,5 +1,8 @@
 # ask · Rust CLI preview
 
+> [!WARNING]
+> **Under development.** ASK is not suitable for daily use.
+
 ASK is a local personal assistant for working with your files, applications and system from anywhere on your desktop.
 
 [Current product scope](PROJECT_PLAN.md) · [Workboard](BOARD.html)
