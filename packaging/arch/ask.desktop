@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=ASK
+Comment=Ask a local question
+Exec=ask-desktop
+Icon=ask
+Terminal=false
+Type=Application
+Categories=Utility;
+Actions=Selection;
+
+[Desktop Action Selection]
+Name=Ask about selected text
+Exec=ask-desktop --selection

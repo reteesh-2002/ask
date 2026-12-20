@@ -119,6 +119,74 @@ pub fn compatible(request: &str, tool: &str) -> bool {
         None => true,
     }
 }
+pub fn ram_question(key: &str) -> bool {
+    let words = key
+        .split_whitespace()
+        .map(|word| match word {
+            "avilable" | "availble" | "avaliable" | "avaiable" => "available",
+            "memory" => "ram",
+            other => other,
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let q = words
+        .strip_prefix("i mean ")
+        .or_else(|| words.strip_prefix("i amen "))
+        .unwrap_or(&words);
+    let q = q
+        .strip_suffix(" right now")
+        .or_else(|| q.strip_suffix(" now"))
+        .unwrap_or(q);
+    let q = q
+        .strip_prefix("how much ")
+        .or_else(|| q.strip_prefix("what is "))
+        .or_else(|| q.strip_prefix("what's "))
+        .unwrap_or(q);
+    let q = q.strip_prefix("my ").unwrap_or(q);
+    let q = q
+        .strip_suffix(" do i have")
+        .or_else(|| q.strip_suffix(" do i have left"))
+        .unwrap_or(q);
+    matches!(
+        q,
+        "ram"
+            | "ram kitni hai"
+            | "kitni ram hai"
+            | "ram kitna hai"
+            | "ram kitni free hai"
+            | "ram kitna free hai"
+            | "kitni ram free hai"
+            | "kitna ram free hai"
+            | "ram kitni available hai"
+            | "abhi kitni ram free hai"
+            | "kitni ram bachi hai"
+            | "ram usage"
+            | "ram used"
+            | "used ram"
+            | "ram am i using"
+            | "ram is in use"
+            | "ram is being used"
+            | "ram do i have available"
+            | "ram available"
+            | "available ram"
+            | "free ram"
+            | "ram free"
+            | "ram is free"
+            | "ram is available"
+            | "ram is now available"
+            | "ram is currently available"
+            | "ram is available to me"
+            | "total ram"
+            | "full ram"
+            | "total full ram"
+            | "ram total"
+            | "physical ram"
+            | "system ram"
+            | "total system ram"
+            | "ram is installed"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::normalize;

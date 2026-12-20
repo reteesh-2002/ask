@@ -6,6 +6,7 @@ use std::{
     thread,
 };
 pub struct Job {
+    pub succeeded: bool,
     child: Option<Child>,
     rx: Receiver<(bool, Vec<u8>)>,
     out: Vec<u8>,
@@ -23,20 +24,47 @@ fn pipe(stream: impl Read + Send + 'static, tx: SyncSender<(bool, Vec<u8>)>, err
     });
 }
 pub fn cli() -> Command {
-    Command::new(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/release/ask"))
+    // Installed companions live together. Only the development binary uses the checkout.
+    let dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(std::path::Path::to_owned));
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    match dir {
+        Some(p) if !p.starts_with(root.join("target")) => Command::new(p.join("ask")),
+        _ => Command::new(root.join("../target/release/ask")),
+    }
 }
 impl Job {
     pub fn start(cmd: &mut Command) -> std::io::Result<Self> {
+        Self::with_input(cmd, None)
+    }
+    pub fn with_input(cmd: &mut Command, input: Option<&str>) -> std::io::Result<Self> {
+        use std::io::Write;
         let mut child = cmd
-            .stdin(Stdio::null())
+            .stdin(if input.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .process_group(0)
             .spawn()?;
         let (tx, rx) = mpsc::sync_channel(64);
+        if let Some(data) = input {
+            let mut stdin = child.stdin.take().unwrap();
+            let bytes = data.as_bytes().to_vec();
+            let errors = tx.clone();
+            thread::spawn(move || {
+                if stdin.write_all(&bytes).is_err() {
+                    let _ = errors.send((true, b"Selection delivery failed.\n".to_vec()));
+                }
+            });
+        }
         pipe(child.stdout.take().unwrap(), tx.clone(), false);
         pipe(child.stderr.take().unwrap(), tx, true);
         Ok(Self {
+            succeeded: false,
             child: Some(child),
             rx,
             out: vec![],
@@ -61,6 +89,7 @@ impl Job {
         match child.try_wait() {
             Ok(None) => false,
             Ok(Some(status)) => {
+                self.succeeded = status.success();
                 self.child = None;
                 if !status.success() && self.err.is_empty() {
                     self.err.extend(status.to_string().bytes());
@@ -76,13 +105,21 @@ impl Job {
     pub fn output(&self) -> String {
         String::from_utf8_lossy(&self.out).trim().to_owned()
     }
+    pub fn progress(&self) -> f32 {
+        let log = String::from_utf8_lossy(&self.err);
+        log.lines()
+            .rev()
+            .find_map(|line| {
+                let (done, total) = line.strip_prefix("Selection progress ")?.split_once('/')?;
+                let total = total.parse::<usize>().ok()?;
+                Some(done.parse::<usize>().ok()? as f32 / total.max(1) as f32)
+            })
+            .unwrap_or(0.)
+            .clamp(0., 1.)
+    }
     pub fn status(&self) -> String {
-        String::from_utf8_lossy(&self.err)
-            .trim()
-            .lines()
-            .last()
-            .unwrap_or_default()
-            .to_owned()
+        let log = String::from_utf8_lossy(&self.err);
+        log.trim().lines().last().unwrap_or_default().to_owned()
     }
 }
 impl Drop for Job {
@@ -114,6 +151,12 @@ mod tests {
             thread::sleep(std::time::Duration::from_millis(5))
         }
         panic!("timeout")
+    }
+    #[test]
+    fn progress_uses_latest_completed_fraction() {
+        let mut job = Job::start(Command::new("sleep").arg("20")).unwrap();
+        job.err = b"Selection progress 0/4\nloading\nSelection progress 3/4\nother log\n".to_vec();
+        assert_eq!(job.progress(), 0.75);
     }
     #[test]
     fn cancel() {

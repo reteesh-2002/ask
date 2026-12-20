@@ -1,0 +1,31 @@
+# Local preview built from this checkout. Run makepkg in packaging/arch.
+pkgname=ask-local
+pkgver=0.1.0.alpha1
+pkgrel=2
+pkgdesc='Local Rust assistant with an Iced desktop and selection overlay'
+arch=('x86_64')
+license=('custom')
+depends=('glibc' 'gcc-libs' 'curl' 'fontconfig' 'libxkbcommon')
+optdepends=('ollama: model responses' 'wl-clipboard: Wayland selections' 'poppler: PDF previews' 'glib2: desktop launches' 'wayland: Wayland desktop' 'libx11: X11 desktop')
+makedepends=('rust')
+options=('!strip' '!debug')
+build() {
+  unset RUSTFLAGS CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CARGO_PROFILE_RELEASE_LTO
+  cd "$startdir/../.."
+  for manifest in Cargo.toml desktop/Cargo.toml specialists/Cargo.toml; do
+    cargo build --locked --offline --release --manifest-path "$manifest" -j2
+  done
+}
+package() {
+  cd "$startdir/../.."
+  for bin in target/release/ask desktop/target/release/ask-desktop specialists/target/release/ask-specialist; do
+    install -Dm755 "$bin" "$pkgdir/usr/lib/ask/${bin##*/}"
+  done
+  install -d "$pkgdir/usr/bin"
+  for cmd in ask ask-desktop; do ln -s "../lib/ask/$cmd" "$pkgdir/usr/bin/$cmd"; done
+  install -Dm644 "$startdir/ask.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/ask.svg"
+  for entry in ask ask-files; do
+    install -Dm644 "$startdir/$entry.desktop" "$pkgdir/usr/share/applications/$entry.desktop"
+  done
+  install -Dm644 README.md "$pkgdir/usr/share/doc/ask/README.md"
+}

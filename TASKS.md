@@ -1,11 +1,92 @@
 # Task queue
 
+## Active queue · personal assistant
+
+**Next up is ASK-058.** Start at Super + A with Ollama unavailable. Use synthetic files in Documents. Verify numbered results, spaces, an empty folder and an unavailable folder. Inspect existing routing and search before adding code. ASK-059 then uses those exact results to open the correct file.
+
+The [board](BOARD.html) lists the ten proposed workflows, ASK-058 through ASK-067. Keep one active. Verify the real user path, a failure case and relevant privacy or cancellation behavior before advancing. Report simulated checks separately. Existing test totals do not establish workflow acceptance.
+
+## Retired queue · do not execute
+
+The previous instructions below are historical records.
+
+## Five-phase skeleton · preview 2
+
+Follow [docs/SKELETON.md](docs/SKELETON.md). Next verify physical shortcut focus and test recovery. Track external replacement, context-aware scoring and actual Arch lifecycle separately.
+
+## Alpha build · 19 December 2026
+
+Review 186 synthetic drafts, replay with fixtures and score responses. Test package install, upgrade, rollback and removal on disposable Arch. Check physical shortcut, file manager, focus, accessibility, live HTTPS and edit recovery. Repeat the backend pilot on longer workloads.
+
+
+## ASK-048–057 · 19 December 2026
+
+Review /undo and opt-in Rust web parity. Validate source citations on longer files. See the alpha build notes above. See [gates](docs/ASK-048-057.md).
+
+## ASK-045B · 19 December 2026
+
+Review selected file inspection with Super + A. Supported text files under HOME up to 64 KiB. No script execution.
+
+## ASK-046 and ASK-047 · Release review · 19 December 2026
+
+Review the two releases with everyday wording. Physical Super + A and sustained slowdown trials remain manual. ASK-048 remains planned.
+
+## ASK-046 and ASK-047 · 19 December 2026
+
+Next freeze Rust action and diagnostic interfaces, then dispatch six isolated assignments listed in the [workflow](docs/ASK-046-047.md). Codex owns authorization and integration.
+
+## ASK-039C · 18 December 2026
+
+Review physical Super + A toggle in Hyprland.
+
+## ASK-039B · 18 December 2026
+
+Check physical Super + A and tray menu on the native desktop.
+
+## ASK-042, ASK-043 and ASK-045 · 18 December 2026
+
+Review on Hyprland. Try “ram kitni free hai?” → “who is using the most?” → “why?” and “find my resume” → “open the latest one” → “summarize it”. Clear and verify the reference is gone. Keep active-app monitoring out of scope.
+
+## ASK-046A · A5 pilot
+
+Pilot installed. Review translation meaning, long-input performance and same-input baseline before broadening routing.
+
+## ASK-046A · Specialist review
+
+Research complete. Pending optional Harper and English-to-Hindi OPUS pilots. Check the native runtime decision before ONNX integration.
+
+## ASK-046A · CPU and runtime trials
+
+A4 partial. Defer the four missing Ollama trials and longer prompts until cooling is addressed. A5 specialist-model research remains open.
+
+## ASK-046A · Mode preview
+
+A1–A3 in review. Next measure held-out coverage, repeated requests, threads and inference backends. See [performance plan](docs/ASK-046A.md).
+
+## ASK-046A · [Document performance](docs/ASK-046A.md)
+
+Start A1 and A2 with native Rust ranking and selection modes. Follow with bounded session reuse, paired hardware trials and specialist model evaluation.
+
+## ASK-044 · Whole-selection preview
+
+Whole-selection actions built. Review cross-boundary consistency, translation quality and full-report latency before closing ASK-044.
+
+## ASK-044 · Selection transformations
+
+Selection preview in review. Test longer technical rewrites, translation, formatting and copy fidelity before closing.
+
+## ASK-038–041 · 17 Dec 2026
+
+ASK-038 benchmark pilot, ASK-039 selection, ASK-040 overlay and ASK-041 diagnostic socket are in review. See [checks and remaining work](docs/ASK-038-041.md).
+
+[Open the workboard](BOARD.html) for current assignments, blockers and upcoming milestones.
+
 ## ASK-036 · Rust desktop
 
 - [x] Replace the GTK prototype with Iced, follow the generated Noctalia palette and verify hot reload, compact layout and cancellation.
 - [ ] Verify native Wayland on Hyprland and replay full permission parity against the Rust window.
 
-## ASK-031 through ASK-035 — [Five-phase plan](ASK-031-035.md)
+## ASK-031 through ASK-035 — [Five-phase plan](docs/ASK-031-035.md)
 
 - [ ] ASK-031 — Inventory, route preview and settings menu available. Benchmark dry run covered 60 combinations. Add warm trials, RSS, swap, percentile reporting and paired live evaluation.
 - [ ] ASK-032 — Bounded search, selection, summary, app and stats plans available. Expand shared tool results and measure model proposals against direct routing.
@@ -25,7 +106,7 @@
 - [x] Search rank, scope, session follow-ups and bounded document excerpts with verified physical line numbers.
 - [ ] Expand typed evidence and held-out evaluations beyond RSS. Evaluate PDF page extraction separately. No automatic AI analysis by default.
 
-## Next three phases — [Implementation plan](ASK-027.5-029.md)
+## Next three phases — [Implementation plan](docs/ASK-027.5-029.md)
 
 - [ ] ASK-027.5 — Baseline transcripts, typed results, grouped RSS and validated local reasoning.
 - [ ] ASK-028 — Session references, explicit preferences, private mode and deletion tests.
@@ -52,7 +133,7 @@
 - [ ] Compare more models on held-out routing and abstention cases before broadening automatic selection.
 
 ## ASK-024 — Testable preview built
-See [execution plan](ASK-024.md) and [control](research/ask024/README.md). Four sandboxed AGY sessions delivered source drafts. Codex reviewed, corrected and tested the integration.
+See [execution plan](docs/ASK-024.md) and [control](research/ask024/README.md). Four sandboxed AGY sessions delivered source drafts. Codex reviewed, corrected and tested the integration.
 - [x] A1 control — 200 serial CPU requests completed. Offline extension inventory and calibration pairs checked.
 - [ ] Follow-up — Blind grading, independent review of the 17-category extension, latency and memory budgets, and held-out routing comparisons. No automatic tuning matrix.
 

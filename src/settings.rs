@@ -92,8 +92,18 @@ pub fn command(args: &[String]) -> Result<(), String> {
     match args {
         [key] if key == "menu" => return menu(),
         [] => {}
-        [key, value] if matches!(key.as_str(), "thermal" | "model" | "profile" | "threads") => {
+        [key, value]
+            if matches!(
+                key.as_str(),
+                "thermal" | "model" | "profile" | "threads" | "tray"
+            ) =>
+        {
             match key.as_str() {
+                "tray" => {
+                    if !matches!(value.as_str(), "on" | "off") {
+                        return Err("Choose tray on or off".into());
+                    }
+                }
                 "thermal" => {
                     parse(value)?;
                 }
@@ -120,7 +130,7 @@ pub fn command(args: &[String]) -> Result<(), String> {
         }
         _ => {
             return Err(
-                "Usage: ask settings [profile low|balanced | threads auto|N | thermal off|monitor|<°C> | model NAME]"
+                "Usage: ask settings [tray on|off | profile low|balanced | threads auto|N | thermal off|monitor|<°C> | model NAME]"
                     .into(),
             );
         }
@@ -139,6 +149,12 @@ pub fn command(args: &[String]) -> Result<(), String> {
         model()?
     )
     .expect("writing to Vec");
+    writeln!(
+        &mut out,
+        "System tray: {}\n  ask settings tray on|off",
+        saved("tray", "on")?
+    )
+    .unwrap();
     let mode = load()?;
     writeln!(&mut out,
         "Thermal: {}\n  ask settings thermal off      Disable checks (default)\n  ask settings thermal monitor  Show CPU temperature\n  ask settings thermal 90       Example: cancel this request at 90°C",
@@ -212,13 +228,16 @@ fn menu() -> Result<(), String> {
         Ok(s.trim().to_owned())
     };
     command(&[])?;
-    println!("1 Model   2 Profile   3 Threads   4 Thermal   5 Chat style   Enter to cancel");
+    println!(
+        "1 Model   2 Profile   3 Threads   4 Thermal   5 Chat style   6 System tray   Enter to cancel"
+    );
     let choice = read()?;
     let (key, values) = match choice.as_str() {
         "1" => ("model", crate::local_models(&crate::tags()?)?.join(" | ")),
         "2" => ("profile", "low | balanced".into()),
         "3" => ("threads", "auto | thread count".into()),
         "4" => ("thermal", "off | monitor | temperature limit 40–99".into()),
+        "6" => ("tray", "on | off".into()),
         "5" => {
             println!(
                 "{}",

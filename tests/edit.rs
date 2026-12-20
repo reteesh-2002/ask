@@ -90,6 +90,17 @@ esac"#,
     );
     assert!(!backup.exists());
     assert!(log.contains("Apply to page.html? [y/N]"));
+    fs::write(&file, original).unwrap();
+    let log = run("page.html", "y\n/undo\nn\n/undo\ny\n/undo", false, true);
+    assert!(
+        log.contains("Restored page.html") && log.contains("No edit to undo"),
+        "{log}"
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), original);
+    let log = run("page.html", "y\n/clear\n/undo", false, true);
+    assert!(log.contains("No edit to undo"), "{log}");
+    assert!(!backup.exists());
+    fs::write(&file, original).unwrap();
     fs::write(&backup, "existing").unwrap();
     fs::write(&file, original).unwrap();
     assert!(run("page.html", "y", false, true).contains("Updated page.html"));
@@ -104,4 +115,55 @@ esac"#,
         fs::remove_file(dir.join(name)).unwrap();
     }
     fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn intervening_user_edit_survives_undo() {
+    use std::io::{BufRead, BufReader};
+    let dir = std::env::temp_dir().join(format!("ask-undo-stale-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let fake = dir.join("curl");
+    fs::write(&fake,r#"#!/bin/sh
+case "$*" in
+ *tags*) echo '{"models":[{"name":"fixture"}]}' ;;
+ *) /usr/bin/cat >/dev/null
+ printf '%s\n' '{"response":"{\"changes\":[{\"selector\":\"body\",\"property\":\"color\",\"old\":\"red\",\"new\":\"blue\"}]}","done":true}' ;;
+esac"#).unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o700)).unwrap();
+    let path = dir.join("page.css");
+    fs::write(&path, "body { color: red; }").unwrap();
+    let mut child = Command::new("/usr/bin/timeout")
+        .args([
+            "8",
+            "/usr/bin/script",
+            "-qec",
+            "exec \"$ASK_BIN\" chat",
+            "/dev/null",
+        ])
+        .current_dir(&dir)
+        .env("ASK_BIN", env!("CARGO_BIN_EXE_ask"))
+        .env("SHELL", "/bin/sh")
+        .env("HOME", &dir)
+        .env("ASK_MODEL", "fixture")
+        .env("PATH", &dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    writeln!(input, "/edit @page.css make blue\ny").unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    assert!(
+        lines
+            .by_ref()
+            .any(|l| l.unwrap().contains("Updated page.css."))
+    );
+    fs::write(&path, "user change").unwrap();
+    writeln!(input, "/undo\n/exit").unwrap();
+    drop(input);
+    let output = lines.collect::<Result<Vec<_>, _>>().unwrap().join("\n");
+    assert!(child.wait().unwrap().success());
+    assert!(output.contains("Undo refused"), "{output}");
+    assert_eq!(fs::read_to_string(path).unwrap(), "user change");
+    fs::remove_dir_all(dir).unwrap();
 }

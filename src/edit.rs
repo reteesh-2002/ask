@@ -11,26 +11,32 @@ fn ioerr(e: io::Error) -> String {
     e.to_string()
 }
 pub(crate) fn read(path: &Path) -> Res<(String, u64, u64, u32)> {
-    let mut p = PathBuf::new();
+    if path.as_os_str().as_encoded_bytes().contains(&b' ') {
+        return Err("Use an edit path without spaces".into());
+    }
+    read_under(Path::new("."), path)
+}
+pub(crate) fn read_under(base: &Path, path: &Path) -> Res<(String, u64, u64, u32)> {
+    let mut p = base.to_owned();
     for c in path.to_str().ok_or("Invalid path")?.split('/') {
         if c.is_empty()
             || c.starts_with('.')
             || !c
                 .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+                .all(|b| b.is_ascii_alphanumeric() || b" ._-".contains(&b))
         {
-            return Err("Use a relative path with no spaces or hidden components".into());
+            return Err("Use a relative path with no hidden components".into());
         }
         p.push(c);
         if p.symlink_metadata().map_err(ioerr)?.is_symlink() {
             return Err("Links refused".into());
         }
     }
-    let root = fs::canonicalize(".").map_err(ioerr)?;
+    let root = fs::canonicalize(base).map_err(ioerr)?;
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(0x20000 | 0x800)
-        .open(path)
+        .open(&p)
         .map_err(ioerr)?;
     let m = file.metadata().map_err(ioerr)?;
     use std::os::fd::AsRawFd;
@@ -269,18 +275,112 @@ fn patch(css: &str, raw: &str, schema: &Value) -> Res<String> {
     }
     Ok(updated)
 }
-fn write_new(path: &Path, data: &str, mode: u32) -> Res<()> {
-    let mut f = OpenOptions::new()
+type Snapshot = (String, u64, u64, u32);
+pub struct Undo {
+    path: PathBuf,
+    original: String,
+    applied: Snapshot,
+}
+
+struct Stage(PathBuf, Option<(u64, u64)>);
+impl Drop for Stage {
+    fn drop(&mut self) {
+        if let Some(id) = self.1
+            && self
+                .0
+                .symlink_metadata()
+                .is_ok_and(|m| (m.dev(), m.ino()) == id)
+        {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+}
+fn replace(path: &Path, before: &Snapshot, data: &str) -> Res<Snapshot> {
+    use std::os::{fd::AsRawFd, unix::fs::PermissionsExt};
+    if data.len() > 65536 || data == before.0 {
+        return Err("Empty change or file exceeds 64 KiB.".into());
+    }
+    if read(path)? != *before {
+        return Err("File changed. Discarded.".into());
+    }
+    let expected = fs::canonicalize(".").map_err(ioerr)?.join(path);
+    let dir = expected.parent().ok_or("Missing parent")?;
+    let parent = fs::File::open(dir).map_err(ioerr)?;
+    let pinned = PathBuf::from(format!("/proc/self/fd/{}", parent.as_raw_fd()));
+    if fs::read_link(&pinned).map_err(ioerr)? != dir {
+        return Err("Directory changed.".into());
+    }
+    let target = pinned.join(path.file_name().ok_or("Missing filename")?);
+    // Serialize ASK writers in this directory. Other editors may ignore advisory locks.
+    parent
+        .try_lock()
+        .map_err(|_| "Another save is in progress.")?;
+    let mut nonce = [0u8; 16];
+    fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut nonce))
+        .map_err(ioerr)?;
+    let temp = target.with_file_name(format!(".ask-{:032x}.tmp", u128::from_ne_bytes(nonce)));
+    let mut file = OpenOptions::new()
         .create_new(true)
         .write(true)
         .mode(0o600)
-        .open(path)
+        .open(&temp)
         .map_err(ioerr)?;
-    f.write_all(data.as_bytes()).map_err(ioerr)?;
-    use std::os::unix::fs::PermissionsExt;
-    f.set_permissions(fs::Permissions::from_mode(mode))
+    let created = file.metadata().map_err(ioerr)?;
+    let mut stage = Stage(temp, Some((created.dev(), created.ino())));
+    file.write_all(data.as_bytes()).map_err(ioerr)?;
+    file.set_permissions(fs::Permissions::from_mode(before.3))
         .map_err(ioerr)?;
-    f.sync_all().map_err(ioerr)
+    file.sync_all().map_err(ioerr)?;
+    let meta = file.metadata().map_err(ioerr)?;
+    if read(path)? != *before || fs::read_link(&pinned).map_err(ioerr)? != dir {
+        return Err("File changed. Original preserved.".into());
+    }
+    let current = stage.0.symlink_metadata().map_err(ioerr)?;
+    if current.ino() != meta.ino() || current.dev() != meta.dev() || current.nlink() != 1 {
+        return Err("Staging file changed.".into());
+    }
+    fs::rename(&stage.0, target).map_err(ioerr)?;
+    stage.1 = None;
+    if parent.sync_all().is_err() {
+        eprintln!("Saved, but directory sync failed. Check the file before closing ASK.")
+    }
+    Ok((
+        data.to_string(),
+        meta.dev(),
+        meta.ino(),
+        meta.mode() & 0o777,
+    ))
+}
+
+fn approved(prompt: &str, input: &mut impl BufRead) -> Res<bool> {
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() || !io::stderr().is_terminal() {
+        eprintln!("Preview only. Interactive confirmation required.");
+        return Ok(false);
+    }
+    let start = std::time::Instant::now();
+    eprint!("{prompt} [y/N] ");
+    let mut reply = String::new();
+    input.read_line(&mut reply).map_err(ioerr)?;
+    if start.elapsed().as_secs() >= 30 {
+        return Err("Approval expired.".into());
+    }
+    Ok(reply.trim() == "y")
+}
+pub fn undo(slot: &mut Option<Undo>, input: &mut impl BufRead) -> Res<()> {
+    let u = slot.as_ref().ok_or("No edit to undo in this session.")?;
+    if read(&u.path)? != u.applied {
+        return Err("File changed. Undo refused.".into());
+    }
+    let name = u.path.display();
+    if !approved(&format!("Restore {name} to before your last edit?"), input)? {
+        eprintln!("Cancelled.");
+        return Ok(());
+    }
+    replace(&u.path, &u.applied, &u.original)?;
+    println!("Restored {name}.");
+    *slot = None;
+    Ok(())
 }
 fn palette(body: &mut Value, schema: &Value) -> Res<String> {
     let variants = schema["properties"]["changes"]["items"]["anyOf"]
@@ -363,7 +463,7 @@ fn decode_palette(raw: &str, anchors: Vec<Value>, keys: Vec<String>) -> Res<Stri
     }
     Ok(json!({"changes":changes}).to_string())
 }
-pub fn run(base: &Value, args: &str, input: &mut impl BufRead) -> Res<()> {
+pub fn run(base: &Value, args: &str, input: &mut impl BufRead, slot: &mut Option<Undo>) -> Res<()> {
     let (name, task) = args
         .trim()
         .strip_prefix('@')
@@ -426,36 +526,17 @@ pub fn run(base: &Value, args: &str, input: &mut impl BufRead) -> Res<()> {
             }
         }
     }
-    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        eprintln!("Preview only. Interactive confirmation required.");
-        return Ok(());
-    }
-    eprint!("Apply to {name}? [y/N] ");
-    let mut reply = String::new();
-    input.read_line(&mut reply).map_err(ioerr)?;
-    if reply.trim() != "y" {
+    if !approved(&format!("Apply to {name}?"), input)? {
         eprintln!("Discarded.");
         return Ok(());
     }
-    if read(path)? != before {
-        return Err("File changed. Discarded.".into());
-    }
-    // Pin the parent directory for writes even if its path is subsequently replaced.
-    use std::os::fd::AsRawFd;
-    let expected = fs::canonicalize(".").map_err(ioerr)?.join(path);
-    let parent = fs::File::open(expected.parent().unwrap()).map_err(ioerr)?;
-    let pinned = PathBuf::from(format!("/proc/self/fd/{}", parent.as_raw_fd()));
-    if fs::read_link(&pinned).map_err(ioerr)? != expected.parent().unwrap() {
-        return Err("Directory changed".into());
-    }
-    let target = pinned.join(path.file_name().unwrap());
-    let temp = target.with_file_name(format!(".ask-{}.tmp", std::process::id()));
-    write_new(&temp, &updated, before.3)?;
-    if read(path)? != before {
-        return Err("File changed. Original preserved.".into());
-    }
-    fs::rename(temp, target).map_err(ioerr)?;
-    println!("Updated {name}.");
+    let applied = replace(path, &before, &updated)?;
+    *slot = Some(Undo {
+        path: path.to_owned(),
+        original: before.0,
+        applied,
+    });
+    println!("Updated {name}. Use /undo in this chat to restore it.");
     Ok(())
 }
 #[test]
@@ -546,4 +627,19 @@ fn palette_omits_repeated_colors_and_rejects_invalid_replies() {
     assert!(decode(r##"{"c0":"#222222","c1":"#FFFFFF"}"##).is_err());
     assert!(decode(r##"{"c0":"#123456","c1":"url(x)"}"##).is_err());
     assert!(decode("{}").is_err());
+}
+
+#[test]
+fn guard_leaves_unrelated_replacement_intact() {
+    let root = std::env::temp_dir().join(format!("ask-stage-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let p = root.join("temp");
+    let f = fs::File::create_new(&p).unwrap();
+    let meta = f.metadata().unwrap();
+    let guard = Stage(p.clone(), Some((meta.dev(), meta.ino())));
+    fs::rename(&p, root.join("old")).unwrap();
+    fs::write(&p, "unrelated").unwrap();
+    drop(guard);
+    assert_eq!(fs::read_to_string(p).unwrap(), "unrelated");
+    fs::remove_dir_all(root).unwrap()
 }

@@ -1,5 +1,80 @@
 # Decision register
 
+## 19 December 2026 · assistant scope takes precedence
+
+Keep writing and translation tools callable through selection instructions. Use explicit local matches first and the existing model route for other requests.
+
+The product is an OS-level personal assistant. The acceptance unit is a completed local task. The old phase sequence is superseded. Preserve the existing implementation and evidence. Scope changes require an explicit owner decision.
+
+## Five-phase skeleton · preview 2
+
+Build all five phases concurrently at skeleton depth. Keep draft replacement local to ASK with one undo. Treat explicit stdin as editor input. Use per-request related terms before considering persistent indexing. Track packaging separately from stable release approval.
+
+## Alpha build · 19 December 2026
+
+Keep Ollama after the [small CPU pilot](research/ask050/README.md). Restrict file-manager input to explicit local document actions. Keep JSON formatting built in. Defer plugin execution until there is a measured need.
+
+
+## ASK-048–057 · 19 December 2026
+
+Keep one reversible CSS edit per terminal session in memory. Revalidate target and stage identity, serialize cooperating writers, never silently restore over changed content. Web uses Rust with cached crates, explicit opt-in and confirmation. No background index. Benchmark identifiers remain separate from task IDs.
+
+## ASK-045B · 19 December 2026
+
+Only explicit file-content questions with a selected absolute or home-relative path trigger inspection. Use the bounded reader, reject links and hidden components, skip model inference and do not cache inspection results.
+
+## ASK-046 and ASK-047 · Release review · 19 December 2026
+
+ASK-046 uses a one-use Rust proposal with a pinned Downloads descriptor and a 30-second limit. Typed folder creation stays local and separate from compound project generation. ASK-047 compares two 250 ms intervals on demand. Pressure thresholds guide suggestions only. Missing counters stay unavailable. No background monitor or automatic fixes.
+
+## ASK-046 and ASK-047 · 19 December 2026
+
+Keep diagnostic observations read-only. Bind approval to one exact target in the owning session. First new write is a single Downloads folder. Keep document opening in ASK and defer edits and undo to ASK-048.
+
+## ASK-039C · 18 December 2026
+
+Use a session D-Bus name for the selection overlay independently of the tray. Repeated launches request dismissal before capturing text. Desktop chat stays open.
+
+## ASK-039B · 18 December 2026
+
+Use one StatusNotifierItem per open ASK desktop window. Default on. Settings toggles icon visibility. Quit closes its window and cancels its managed job. Leave Ollama and unrelated windows alone.
+
+## ASK-042, ASK-043 and ASK-045 · 18 December 2026
+
+Use explicit session context only. File searches retain listed paths and latest metadata. Open previews the newest regular file among listed matches in ASK. TXT and Markdown use bounded UTF-8. PDF requires pdftotext and timeout and covers pages 1–3. Extractive summaries reuse the in-memory text. No app launch or model call. RAM explanations resample and avoid causal claims. Selection mode stays isolated.
+
+## ASK-046A · A5 pilot
+
+Use explicit grammar and English/Hindi actions. Standard Translate to prompts keep existing routing. Native ONNX Runtime loaded only in the helper for OPUS. Plain quantized decoder chosen for simpler integration. No automatic writes or general model changes.
+
+## ASK-046A · Specialist review
+
+Proposed Harper for English checks and OPUS-MT for English-to-Hindi trials. Keep extractive summaries. ONNX would add a native runtime behind Rust bindings. No integration approved or installed.
+
+## ASK-046A · CPU and runtime trials
+
+Keep Ollama and two threads. At 4,096 context, four threads gave 490 ms warm median with Ollama and 491 ms with its bundled llama-server. The narrow benchmark and thermal stop preclude a sustained-performance recommendation.
+
+## ASK-046A · Mode preview
+
+Balanced defaults to regional excerpts for long summaries and explanations, BM25 for long questions ending in ?, full coverage for rewrite and translation. Deep retains exhaustive input. Instant is local extraction. Cache only the last successful overlay result in memory.
+
+## ASK-044 · Whole-selection preview
+
+Supersedes page scope. One selection up to 1 MiB, bounded preview, sequential processing and one combined result. Use source excerpts for summary, local Highlights for a fast scan and completed portions for progress. Auto mode requests five seconds of retention between calls. The final request retains the existing unload policy.
+
+## ASK-044 · Large document scope
+
+Bound capture at 1 MiB. Above 16 KiB, page the preview, scan ten regions locally for highlights and send only candidate excerpts to the summary model. This can omit relevant details. Restrict other desktop actions to the visible page.
+
+## ASK-044 · Selection transformations
+
+Summarize selects verbatim excerpts with validated indices. Rewrite buffers results and checks numeric sequences, length and common duplicate headings. These checks cannot guarantee semantic fidelity. Selection inputs travel on stdin. Existing generic CLI limits remain unchanged.
+
+## ASK-038–041 · 17 Dec 2026
+
+Keep the CLI standalone and the socket optional given the RAM p95 result. Use explicit primary selection, preview and copy only. Keep existing model defaults until paired trials. See [evidence](docs/ASK-038-041.md).
+
 ## ASK-037 · Desktop identity
 
 Use a command bar and numbered results to emphasize local tools. Keep the wordmark and line artwork tied to the active palette.

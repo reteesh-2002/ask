@@ -165,8 +165,10 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
     } else {
         crate::preferences::effective("style").map(|p| p.0)
     };
+    let mut memory_topic = crate::tools::Topic::default();
     let mut reading = None;
     let mut search: Option<crate::local::Search> = None;
+    let mut undo = None;
     let mut pending_edit: Option<(String, bool)> = None;
     let mut piped_open = false;
     let mut project_done = false;
@@ -199,10 +201,20 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
         if std::mem::take(&mut piped_open)
             && matches!(q.to_ascii_lowercase().as_str(), "yes" | "y" | "no" | "n")
         {
-            println!("Piped replies cannot approve launches.");
+            println!("Piped replies cannot approve launches. No action was authorized.");
             continue;
         }
+        let q = memory_topic.route(q);
         let previous_package = package.take();
+        if q == "/undo" {
+            pending_edit = None;
+            reading = None;
+            search = None;
+            if let Err(e) = crate::edit::undo(&mut undo, &mut stdin) {
+                eprintln!("{}", clean(&e))
+            }
+            continue;
+        }
         if q == "/tasks" || q.starts_with("/tasks ") {
             reading = None;
             search = None;
@@ -260,6 +272,17 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             && matches!(q.to_ascii_lowercase().as_str(), "y" | "yes" | "n" | "no")
         {
             println!("No project save is pending.");
+            continue;
+        }
+        if let Some(request) = crate::folder_intent::parse(q) {
+            reading = None;
+            search = None;
+            pending_edit = None;
+            piped_open = !stdin.is_terminal();
+            match request.and_then(|name| crate::local::folder(name, false, &mut stdin)) {
+                Ok(v) => println!("{}", clean(&v)),
+                Err(e) => eprintln!("{}", clean(&e)),
+            }
             continue;
         }
         if let Some(request) = crate::project::parse(q) {
@@ -361,28 +384,13 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             }
             continue;
         }
-        if let Some(mut last_search) = search.take()
-            && let Some(response) = last_search.follow(q)
-        {
+        if crate::files::handles(q) {
             local_reads += 1;
-            match response {
-                Ok(v) => println!("{}", clean(&v)),
-                Err(e) => eprintln!("{}", clean(&e)),
-            }
-            search = Some(last_search);
+            reading = None;
+            println!("{}", clean(&crate::files::turn(&mut search, q)));
             continue;
         }
-        if matches!(
-            q,
-            "show the second one"
-                | "show the first one"
-                | "search again"
-                | "try CV instead"
-                | "search Documents too"
-        ) {
-            println!("Which search? Start with /find NAME.");
-            continue;
-        }
+        search = None;
         if matches!(
             q.split_whitespace().next(),
             Some("/remember" | "/memory" | "/forget")
@@ -413,16 +421,6 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
         if let Some(tool) = crate::local::parse(q, previous_package.as_deref()) {
             reading = None;
             local_reads += 1;
-            if let crate::local::Tool::Find(query) = &tool {
-                match crate::local::Search::new(query) {
-                    Ok(s) => {
-                        println!("{}", clean(&s.display()));
-                        search = Some(s);
-                    }
-                    Err(e) => eprintln!("{}", clean(&e)),
-                }
-                continue;
-            }
             if let crate::local::Tool::App(name) = &tool {
                 package = Some(name.to_string());
             }
@@ -465,6 +463,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             "" => continue,
             "/exit" | "/quit" => return Ok(()),
             "/clear" => {
+                undo = None;
                 history.clear();
                 reading = None;
                 eprintln!("Session cleared");
@@ -507,7 +506,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             _ if q.starts_with("/edit ") || summary.is_some() || measure_request.is_some() => {}
             "/help" => {
                 println!(
-                    "/edit @page.html css · /cancel\n/memory · /remember · /forget\n/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /digest @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @page.html css · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
+                    "/edit @page.html css · /undo · /cancel\n/memory · /remember · /forget\n/app NAME · /open NAME · /find NAME [in Downloads] · /topmem [raw] · /analyze ram\n/package NAME · /summarize @notes.txt · /digest @notes.txt · /stats · /measure QUESTION · /model [NAME|auto] · /edit @page.html css · /edit @path.css instruction · /edit @page.html instruction · /clear · /exit"
                 );
                 continue;
             }
@@ -593,7 +592,7 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             continue;
         }
         if edit {
-            if let Err(e) = crate::edit::run(&body, &q[6..], &mut stdin) {
+            if let Err(e) = crate::edit::run(&body, &q[6..], &mut stdin, &mut undo) {
                 failures += 1;
                 eprintln!("{}", clean(&e));
             }
@@ -619,6 +618,21 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
                     .as_str()
                     .unwrap_or_default()
                     .replace(" and briefly", "")
+            ))
+        } else {
+            system
+        };
+        let system = if !code
+            && !private
+            && let Some((lang, _)) = crate::preferences::effective("language")
+            && lang != "auto"
+        {
+            json!(format!(
+                "{} Answer in {lang}.",
+                system
+                    .as_str()
+                    .unwrap_or_default()
+                    .replace(" in the user's language", "")
             ))
         } else {
             system

@@ -1,2 +1,8 @@
 /target/
 /desktop/target/
+
+/dist/
+
+# Local archive and edit recovery copies
+/.archive/
+*.ask-backup

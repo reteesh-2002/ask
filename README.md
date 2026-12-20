@@ -1,5 +1,23 @@
 # ask · Rust CLI preview
 
+ASK is a local personal assistant for working with your files, applications and system from anywhere on your desktop.
+
+[Current product scope](PROJECT_PLAN.md) · [Workboard](BOARD.html)
+
+## Search one selected file
+
+Select a full path to a supported source or text file under your home folder. Press **Super + A** and enter `find in this file: deployment`. ASK ranks matches locally and shows the filename and line number. The file must be a plain UTF-8 file up to 64 KiB with no hidden components, spaces or links. Only the selected path is read. A no-match answer means none of the search terms matched.
+
+## Actions and Linux diagnostics
+
+In desktop chat or `ask chat`, try these requests.
+
+- **Create a folder named Projects in Downloads** shows the destination. Choose Create or type `y` in a terminal within 30 seconds. Cancel or press Escape in the dialog to decline. Only a new empty folder directly under `~/Downloads` is supported. Use 1–64 ASCII letters, digits, underscores or hyphens with no leading hyphen. Piped chat cannot approve changes.
+- **Open my latest resume** previews a matching file from Documents inside ASK. Use **summarize it** for local excerpts. Tied timestamps require a narrower search. PDF extraction covers up to three pages.
+- **Why is my laptop slow?** takes three live samples over about half a second. **Check again** repeats the measurement. Pressure is the share of time at least one task waited for CPU, memory or I/O. A short sample can miss intermittent slowdowns. Grouped memory can include shared pages more than once.
+
+These requests work without Ollama. To inspect an action without writing anything, run `./target/release/ask --preview "create a folder named Projects in Downloads"`.
+
 ## Local CLI and desktop preview
 
 Run from the checkout with the existing Rust dependencies installed.
@@ -15,7 +33,7 @@ cargo build --offline --release
 
 In chat try `/plan find README.md then select 1 then summarize`. Replace `/plan` with `/run` to attempt the steps. Review the selected workspace file before approving a read. Use `/plan ask QUESTION` to request a model proposal.
 
-Web access requires starting chat with `ASK_WEB=1` and confirming each `/web URL QUESTION` in a terminal. The public HTTPS destination receives the request for the URL including its query string. Matching runs locally. The preview returns attributed excerpts and rejects redirects. It needs /usr/bin/python3.
+Web access requires starting chat with `ASK_WEB=1` and confirming each `/web URL QUESTION` in a terminal. The public HTTPS destination receives the request for the URL including its query string. Matching runs locally. The preview returns attributed excerpts and rejects redirects. Rust handles HTTPS and extraction. Only public IPv4 destinations and uncompressed text or HTML up to 64 KiB are supported.
 
 Use `ask tasks add ram 18:00` to save a daily report after approval. Run `ask tasks watch` in a terminal to print due reports there. Ctrl-C stops the worker. Inspect with `ask tasks list`, pause with `ask tasks pause ram` or remove with `ask tasks delete ram`. Disk and battery reports are also available.
 
@@ -139,4 +157,28 @@ Every accepted edit request goes to the selected local model. No preset is subst
 
 Start `./target/release/ask chat` from the project folder. Use `/edit @snake.html change background-color to a darker shade`. Only this edit command proposes file changes. Use one relative path without spaces, hidden components or links. Supports simple flat CSS or one plain HTML style block. Only the CSS and request go to local Ollama. CSS cannot redraw canvas graphics.
 
-Review each proposed value. Only existing supported properties can change, including colors, dimensions and spacing. Model output is constrained to exact selector, property and old value combinations. Enter lowercase y to apply, or press Enter to discard. Piped sessions only preview. Approved edits replace the file without creating a backup. Avoid concurrent edits. The last file check and rename are separate operations. Validation is heuristic. Oversized input, comments, imports, nested rules and selector changes may be rejected. Chat replies are buffered for checks. Use /help for commands.
+Review each proposed value. Only existing supported properties can change, including colors, dimensions and spacing. Model output is constrained to exact selector, property and old value combinations. Enter lowercase y to apply, or press Enter to discard. Piped sessions only preview. Approved edits replace the file without a backup file. Type `/undo` within the same terminal chat and confirm with `y` within 30 seconds. Only the last approved CSS edit is retained in memory. Clearing or exiting chat removes it. ASK refuses to restore a file changed since the edit. Avoid concurrent edits. The last file check and rename are separate operations. Validation is heuristic. Oversized input, comments, imports, nested rules and selector changes may be rejected. Chat replies are buffered for checks. Use /help for commands.
+
+## Local Arch alpha
+
+From the repository root, try the Rust desktop against two explicit files.
+
+```sh
+desktop/target/release/ask-desktop --files "$PWD/README.md" "$PWD/TASKS.md"
+```
+
+Enter `find in these files: alpha` or choose **Summarize files**. Up to five supported files can be selected. The local actions return source lines. The package includes an **Inspect with ASK** file-manager entry.
+
+For selected JSON, enter `format json` or `minify json`. This parses and serializes the value locally. Key order, duplicate keys and numeric spelling may change. In terminal chat use `/remember project language hinglish` and inspect with `/memory`.
+
+Build from this checkout with cached crates using `cd packaging/arch && makepkg`. The local archive is unsigned. Verify the existing build from the repository root with `(cd dist && sha256sum -c SHA256SUMS)`. See [benchmark coverage](benchmarks/README.md) and [CPU pilot](research/ask050/README.md).
+
+## Five-phase skeleton · local preview 2
+
+- Run `target/release/ask capabilities` for a local JSON report without contacting Ollama. PATH and sibling flags describe discovery only. The checkout uses separate build directories.
+- Pipe editor text into `desktop/target/release/ask-desktop --stdin`. Try **Format JSON** on a JSON object or enter **unique lines**, **trim lines**, **sort lines** or **word count**. These operations work offline. Text output normalizes line endings and filters control characters.
+- After a successful change, choose **Review → Use as draft**. Compare the changed block, copy the result to your editor or undo the last draft. Only ASK's session changes. Clear discards the draft and undo. The editor retains control of its own document.
+- Open text files with `--files` and choose **Related terms**. Try `related in files: rollout` to include deployment and release. The small built-in vocabulary is opt-in per query. **Find passages** stays literal. No index is kept.
+- Verify an extracted trusted preview 2 package with `cargo run --locked --offline --example staged_check -- /absolute/path/to/extracted-root`. Requires desktop-file-validate. This tests layout and offline workflows independently of the checkout, without installing.
+
+See the [historical preview plan](docs/SKELETON.md).

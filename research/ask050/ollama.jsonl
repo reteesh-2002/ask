@@ -1,0 +1,4 @@
+{"answer":"17 + 25 =","backend":"ollama","case":1,"correct":false,"elapsed_ms":1675}
+{"answer":"Ticket number from ticket 734","backend":"ollama","case":2,"correct":false,"elapsed_ms":549}
+{"answer":"32 + 21 =","backend":"ollama","case":3,"correct":false,"elapsed_ms":499}
+{"answer":"Ticket number from ticket 915","backend":"ollama","case":4,"correct":false,"elapsed_ms":527}

@@ -1,14 +1,63 @@
 # ask — product and technical plan
 
+## Active scope · personal assistant
+
+**Press Super + A anywhere, ask for help with this laptop, and get a verified answer or a controlled action.** The terminal and desktop should share the same behavior. The test for value is what ASK can do using the user's actual machine, files, applications or explicitly supplied context.
+
+### Admission rule
+
+Name the everyday task, the local evidence or capability it requires, and the observable result. Link the change to one of the ten workflows on [the board](BOARD.html). If it cannot meet these conditions, park it. The owner decides any expansion. Ten verified workflows trigger a product review, never automatic expansion.
+
+### Operating rules
+
+- Use Rust for tool selection checks, permissions, execution and verification. A small local model may interpret language. Treat its output as untrusted. Never pass generated shell commands to an executor.
+- Keep core workflows usable without Ollama. Ask a focused question when the target is ambiguous. Never invent machine state or claim success based on a model response.
+- Use narrowly scoped, requested context. Clear discards session references. No passive clipboard or activity tracking, cloud fallback or silent persistent memory.
+- Show the target and effect before acting. Require confirmation for launches and writes, revalidate the target, handle cancellation and verify what actually happened. Offer recovery for reversible changes.
+- Keep the native Rust desktop, adaptive theme and shortcut. Optimize for the existing CPU laptop.
+
+### Paused
+
+Translation, grammar, rewriting, general chatbot features, speculative infrastructure, model collecting and release engineering have no independent milestones. Keep working utilities available through natural requests on selected text. Hide dedicated writing controls from the default overlay. Never treat selected content itself as a tool request. Only resume investment when needed by an approved workflow or explicitly requested by the owner.
+
+## Historical plans · reference only
+
+Everything below predates the assistant scope and cannot assign work.
+
+## Five-phase skeleton · preview 2
+
+Use the [four-week refinement plan](docs/SKELETON.md) across all five phases. Keep each phase runnable while closing its acceptance checks.
+
+## Alpha build · 19 December 2026
+
+Alpha package built. Next run context-aware evaluation, physical Wayland checks and a clean Arch lifecycle trial before release. See [coverage](benchmarks/README.md).
+
+
+## ASK-048–057 · 19 December 2026
+
+The [five-phase delivery plan](docs/ASK-048-057.md) covers all remaining tasks, dependencies and release checks. Review terminal undo and web isolation, then prioritize source evidence and alpha evaluation.
+
+## ASK-046 and ASK-047 · 19 December 2026
+
+One release for explicit folder creation and on-demand Linux diagnostics. See the [combined workflow](docs/ASK-046-047.md).
+
+## ASK-046A · Active performance track
+
+[Document performance plan](docs/ASK-046A.md) follows ASK-044. Optimize selection processing before backend or model changes. Preserve full text for transformations.
+
+## ASK-038–041 · 17 Dec 2026
+
+Prioritize the selected-text workflow before broader integrations. [Milestone scope and evidence](docs/ASK-038-041.md).
+
 The CLI and Rust Iced desktop previews are available. ASK-036 replaces the early GTK prototype. See README.md for commands and PROJECT_STATE.md for measured limits. The larger evaluation and PDF review remain open.
 
-## Current five phases
+## Earlier five phases
 
-[ASK-031 through ASK-035](ASK-031-035.md) covers model management, multi-step tool use, optional web research, scheduling and a desktop preview. The original plan lists targets. See TASKS.md for outstanding checks and README.md for implemented interfaces.
+[ASK-031 through ASK-035](docs/ASK-031-035.md) covers model management, multi-step tool use, optional web research, scheduling and a desktop preview. The original plan lists targets. See TASKS.md for outstanding checks and README.md for implemented interfaces.
 
 ## Previous three-phase plan
 
-[ASK-027.5 through ASK-029](ASK-027.5-029.md) covers local reasoning, optional memory and document intelligence. Prepare independent tests in parallel and integrate in dependency order.
+[ASK-027.5 through ASK-029](docs/ASK-027.5-029.md) covers local reasoning, optional memory and document intelligence. Prepare independent tests in parallel and integrate in dependency order.
 
 ## ASK-027 — Intelligent terminal assistant
 
@@ -24,7 +73,7 @@ Use direct Linux readers first, remember only the reading type across short foll
 
 ## ASK-024 — Everyday assistance before automatic model selection
 
-Use the [AGY-reviewed execution plan](ASK-024.md) for delivery order and acceptance criteria. The preview and first control run are complete. [Measured results](research/ask024/README.md) support retaining manual defaults pending broader testing.
+Use the [AGY-reviewed execution plan](docs/ASK-024.md) for delivery order and acceptance criteria. The preview and first control run are complete. [Measured results](research/ask024/README.md) support retaining manual defaults pending broader testing.
 
 See [architecture review](research/ask024-review.md). Proposed sequence after ASK-023, superseding the exploratory routing order. No changes to current defaults.
 

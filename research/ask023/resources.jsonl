@@ -1,0 +1,2 @@
+{"model":"LiquidAI/lfm2.5-1.2b-instruct:q4_k_m","cpuPct":19,"peakMiB":852.8,"peakC":96,"startC":59}
+{"model":"granite3.1-moe:1b","cpuPct":18.5,"peakMiB":1562.1,"peakC":95,"startC":94}

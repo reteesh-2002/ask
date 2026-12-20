@@ -1,7 +1,12 @@
+mod actions;
 mod apps;
 mod desktop;
+mod diagnostics;
 mod digest;
+mod document;
 mod edit;
+mod files;
+mod folder_intent;
 mod group;
 mod intent;
 mod inventory;
@@ -13,16 +18,22 @@ mod preferences;
 mod project;
 mod rank;
 mod readings;
+mod retrieval;
 mod schedule;
 mod schema;
 mod search;
+mod selected_file;
+mod selection;
 mod settings;
+mod specialist;
 mod startup;
 mod steps;
 mod stream;
 mod system;
+mod tools;
 mod ui;
 mod web;
+mod workbench;
 mod workflow;
 use serde_json::{Value, json};
 use std::{
@@ -36,16 +47,20 @@ const HELP: &str = "ask · local terminal assistant
   command 2>&1 | ask --fix
   ask chat        Session only · /model · /stats · /clear · /exit
   ask stats       Local readings · also ask uptime, network or processes
+  ask 'create a folder named Projects in Downloads'   Confirm before creating
+  ask 'why is my laptop slow?'   Compare live CPU, RAM and I/O
   ask app NAME | open NAME | find NAME [in Downloads] | topmem
   ask package NAME    Check a local pacman package
   ask summarize @FILE   Summarize a short workspace text file
   ask chat        /measure QUESTION selects a read-only metric
   --code          Request complete source code
   --output FILE   Save code to a new file only
+  ask capabilities    Offline environment report (JSON)
   ask doctor | models | inventory | setup | settings menu
   ask tasks list | watch      Local daily reports
   ask route QUESTION    Preview the routing decision
   ask settings model NAME
+  ask settings tray on|off
   ask settings thermal off|monitor|<°C>
   Answers stream with token counts on stderr. --cmd is buffered.
 
@@ -54,20 +69,17 @@ const HELP: &str = "ask · local terminal assistant
   --no-context    Omit OS and architecture
   --profile NAME  low (one thread) or balanced (default)
   --threads N     Balanced inference threads (auto uses up to two)
+  --selection Grammar | en-hi | hi-en    Local specialists (piped text)
+  --speed MODE    Selection only: instant, balanced (default), deep
+  --selection     Process a full selection up to 1 MiB (Translate to LANGUAGE, Rewrite, Summarize)
   --private       Ignore chat preferences and disable saving them\n  --preview       Show request locally, without inference
   -h, --help      Show usage
   -V, --version   Show version
 
 Uses local Ollama and curl. ASK_AUTOSTART=0 disables on-demand startup. Commands are displayed only.
 Review input for secrets before sending. Preview prints input.";
-fn clean(s: &str) -> String {
-    s.chars()
-        .filter(|c| {
-            matches!(c, '\n' | '\t')
-                || (!c.is_control() && !matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
-        })
-        .collect()
-}
+mod sanitize;
+use sanitize::clean;
 fn tags() -> Result<Value, String> {
     get("http://127.0.0.1:11434/api/tags")
 }
@@ -178,6 +190,7 @@ fn run() -> Result<(), String> {
     if env::args().nth(1).as_deref() == Some("settings") {
         return settings::command(&args.skip(1).collect::<Vec<_>>());
     }
+    let mut speed = None;
     let mut private = false;
     let mut output = None;
     let mut model = env::var("ASK_MODEL").unwrap_or_default();
@@ -197,6 +210,13 @@ fn run() -> Result<(), String> {
             "-V" | "--version" => {
                 println!("ask {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
+            }
+            "--speed" => {
+                speed = Some(
+                    args.next()
+                        .filter(|s| matches!(s.as_str(), "instant" | "balanced" | "deep"))
+                        .ok_or("Choose instant, balanced or deep")?,
+                );
             }
             "--private" => private = true,
             "--preview" => preview = true,
@@ -220,7 +240,7 @@ fn run() -> Result<(), String> {
                         .ok_or("Expected --output FILE")?,
                 );
             }
-            "--code" | "--fix" | "--cmd" | "--summarize" | "--explain" => {
+            "--selection" | "--code" | "--fix" | "--cmd" | "--summarize" | "--explain" => {
                 if mode.replace(a).is_some() {
                     return Err("Choose one action".into());
                 }
@@ -233,12 +253,20 @@ fn run() -> Result<(), String> {
             _ => words.push(a),
         }
     }
+    if speed.is_some() && mode.as_deref() != Some("--selection") {
+        return Err("--speed requires --selection".into());
+    }
+    let speed = speed.as_deref().unwrap_or("balanced");
     if output.is_some() && mode.as_deref().is_some_and(|m| m != "--code") {
         return Err("--output requires code mode".into());
     }
     let chat = words == ["chat"] && mode.is_none() && output.is_none() && !preview;
     if output.is_none() && mode.is_none() && !preview && words.len() == 1 {
         let sub = words[0].as_str();
+        if sub == "capabilities" {
+            println!("{}", workbench::capabilities());
+            return Ok(());
+        }
         if sub == "setup" {
             println!(
                 "Start Ollama with cloud disabled (OLLAMA_NO_CLOUD=1 ollama serve).\nRun ask models. Default: qwen3:0.6b. Change it with ask settings model NAME.\nNo models are downloaded by ask."
@@ -270,20 +298,136 @@ fn run() -> Result<(), String> {
             return Ok(());
         }
     }
+    let selected = mode.as_deref() == Some("--selection");
     let mut bytes = Vec::new();
     if !chat && !io::stdin().is_terminal() {
         io::stdin()
-            .take(4001)
+            .take(if selected {
+                document::LIMIT as u64 + 1
+            } else {
+                4001
+            })
             .read_to_end(&mut bytes)
             .map_err(|e| e.to_string())?;
     }
     let question = words.join(" ");
-    if bytes.len() + question.len() > 4000 {
+    if selected
+        && (bytes.len() > document::LIMIT
+            || question.is_empty()
+            || question.len() > 500
+            || std::str::from_utf8(&bytes).map_or(true, |s| s.trim().is_empty()))
+    {
+        return Err("Provide up to 1 MiB of selected text and a 1–500 byte instruction.".into());
+    }
+    if selected
+        && let Some(result) = selected_file::inspect(
+            std::str::from_utf8(&bytes).unwrap_or_default(),
+            &question,
+            preview,
+        )
+    {
+        println!("{}", clean(&result?));
+        eprintln!("Local file · read only · no inference");
+        return Ok(());
+    }
+    if selected && env::var_os("ASK_FILE_SELECTION").is_some() {
+        return Err("Use Summarize files or find in these files: WORDS.".into());
+    }
+    if selected
+        && let Some(out) = workbench::transform(
+            std::str::from_utf8(&bytes).unwrap_or_default(),
+            &question,
+            preview,
+        )
+    {
+        println!("{}", clean(&out));
+        eprintln!("Local text · no inference");
+        return Ok(());
+    }
+    if selected
+        && matches!(
+            question.trim().to_ascii_lowercase().as_str(),
+            "format json" | "prettify json" | "prettify this json" | "minify json"
+        )
+    {
+        if preview {
+            println!("{}", json!({"local":"format json","ollama":false}));
+            return Ok(());
+        }
+        let value: Value = serde_json::from_slice(&bytes)
+            .map_err(|e| format!("Invalid JSON at line {}, column {}.", e.line(), e.column()))?;
+        if question.trim().eq_ignore_ascii_case("minify json") {
+            println!("{value}")
+        } else {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?
+            )
+        }
+        eprintln!("Local JSON · no inference");
+        return Ok(());
+    }
+    let mut question = question;
+    if selected && let Some(request) = specialist::instruction(&question) {
+        question = request.to_owned();
+    }
+    if selected && let Some(action) = specialist::action(&question) {
+        if preview {
+            println!(
+                "{}",
+                json!({"specialist":action,"bytes":bytes.len(),"ollama":false})
+            );
+            return Ok(());
+        }
+        return specialist::run(action, bytes);
+    }
+    if selected && (speed == "instant" || question.eq_ignore_ascii_case("Highlights")) {
+        let text = std::str::from_utf8(&bytes).map_err(|_| "Expected UTF-8")?;
+        if preview {
+            println!("{}", json!({"bytes":bytes.len(),"model_input_bytes":0}));
+        } else {
+            let result = if question.ends_with('?') {
+                let hits = retrieval::rank(text, Some(&question), 1800);
+                if hits.is_empty() {
+                    "No matching passages. Try Deep mode.".into()
+                } else {
+                    hits.join("\n")
+                }
+            } else if ["summarize", "explain this text.", "explain", "highlights"]
+                .contains(&question.to_lowercase().as_str())
+            {
+                document::highlights(text)
+            } else {
+                return Err("Instant supports highlights and questions ending in ?. Choose Balanced or Deep for transformations.".into());
+            };
+            println!("{}", clean(&result));
+            eprintln!("Local highlights · full selection scanned · no inference");
+        }
+        return Ok(());
+    }
+    if !selected && bytes.len() + question.len() > 4000 {
         return Err("Input exceeds 4000 bytes. Select a shorter excerpt.".into());
     }
     let input = String::from_utf8_lossy(&bytes);
     if input.trim().is_empty() && question.trim().is_empty() {
         return Err("Provide a question or pipe text. See ask --help.".into());
+    }
+    if !chat && mode.is_none() && output.is_none() && input.is_empty() {
+        if let Some(request) = folder_intent::parse(&question) {
+            println!(
+                "{}",
+                clean(&local::folder(request?, preview, &mut io::stdin().lock())?)
+            );
+            return Ok(());
+        }
+        if files::direct(&question) {
+            if preview {
+                println!("{}", serde_json::json!({"local":"preview latest resume"}))
+            } else {
+                println!("{}", clean(&files::turn(&mut None, &question)))
+            }
+            return Ok(());
+        }
     }
     if !chat
         && mode.is_none()
@@ -373,7 +517,7 @@ fn run() -> Result<(), String> {
     }
     let mut body = json!({
         "model":model,"system":system,
-        "prompt":json!({"question":question,"stdin":input}).to_string(),
+        "prompt":if selected {String::new()} else {json!({"question":question,"stdin":input}).to_string()},
         "stream":true,"think":false,
         "keep_alive":if small{"30s"}else{"2m"},
         "options":{"num_thread":n,"num_ctx":if small{2048}else{4096},"num_predict":if small{256}else{512}}
@@ -384,6 +528,19 @@ fn run() -> Result<(), String> {
         && let Some(q) = question.strip_prefix("route ")
     {
         println!("{}", clean(&inventory::explain(&body, source, q, context)));
+        return Ok(());
+    }
+    if selected {
+        route(
+            &mut body,
+            question.eq_ignore_ascii_case("Rewrite")
+                || question.to_ascii_lowercase().starts_with("translate "),
+            preview,
+        )?;
+        println!(
+            "{}",
+            clean(&selection::run(body, &question, &input, preview, speed)?)
+        );
         return Ok(());
     }
     if let Some(personal::Action::Summary(path)) = action_request {

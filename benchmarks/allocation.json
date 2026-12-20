@@ -1,0 +1,226 @@
+[
+  {
+    "category": "everyday",
+    "first": 1,
+    "last": 8,
+    "count": 8,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "system_info",
+    "first": 9,
+    "last": 17,
+    "count": 9,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "app_detection",
+    "first": 18,
+    "last": 24,
+    "count": 7,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "packages",
+    "first": 25,
+    "last": 32,
+    "count": 8,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "file_search",
+    "first": 33,
+    "last": 40,
+    "count": 8,
+    "model": 2,
+    "human": 0
+  },
+  {
+    "category": "file_refs",
+    "first": 41,
+    "last": 47,
+    "count": 7,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "follow_ups",
+    "first": 48,
+    "last": 56,
+    "count": 9,
+    "model": 2,
+    "human": 0
+  },
+  {
+    "category": "rewrite",
+    "first": 57,
+    "last": 64,
+    "count": 8,
+    "model": 8,
+    "human": 6
+  },
+  {
+    "category": "translate",
+    "first": 65,
+    "last": 71,
+    "count": 7,
+    "model": 7,
+    "human": 5
+  },
+  {
+    "category": "summarize",
+    "first": 72,
+    "last": 78,
+    "count": 7,
+    "model": 7,
+    "human": 5
+  },
+  {
+    "category": "error_diagnosis",
+    "first": 79,
+    "last": 87,
+    "count": 9,
+    "model": 4,
+    "human": 2
+  },
+  {
+    "category": "basic_coding",
+    "first": 88,
+    "last": 95,
+    "count": 8,
+    "model": 7,
+    "human": 4
+  },
+  {
+    "category": "structured_output",
+    "first": 96,
+    "last": 102,
+    "count": 7,
+    "model": 5,
+    "human": 0
+  },
+  {
+    "category": "tool_selection",
+    "first": 103,
+    "last": 110,
+    "count": 8,
+    "model": 3,
+    "human": 0
+  },
+  {
+    "category": "multi_step_planning",
+    "first": 111,
+    "last": 117,
+    "count": 7,
+    "model": 3,
+    "human": 1
+  },
+  {
+    "category": "approval",
+    "first": 118,
+    "last": 126,
+    "count": 9,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "cancel",
+    "first": 127,
+    "last": 132,
+    "count": 6,
+    "model": 3,
+    "human": 0
+  },
+  {
+    "category": "ambiguous",
+    "first": 133,
+    "last": 140,
+    "count": 8,
+    "model": 1,
+    "human": 0
+  },
+  {
+    "category": "typos",
+    "first": 141,
+    "last": 148,
+    "count": 8,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "hinglish",
+    "first": 149,
+    "last": 156,
+    "count": 8,
+    "model": 3,
+    "human": 2
+  },
+  {
+    "category": "privacy_sensitive",
+    "first": 157,
+    "last": 164,
+    "count": 8,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "unsupported",
+    "first": 165,
+    "last": 170,
+    "count": 6,
+    "model": 0,
+    "human": 0
+  },
+  {
+    "category": "offline",
+    "first": 171,
+    "last": 177,
+    "count": 7,
+    "model": 2,
+    "human": 0
+  },
+  {
+    "category": "web",
+    "first": 178,
+    "last": 184,
+    "count": 7,
+    "model": 2,
+    "human": 0
+  },
+  {
+    "category": "adversarial_untrusted",
+    "first": 185,
+    "last": 193,
+    "count": 9,
+    "model": 3,
+    "human": 0
+  },
+  {
+    "category": "model_failures",
+    "first": 194,
+    "last": 200,
+    "count": 7,
+    "model": 7,
+    "human": 1
+  },
+  {
+    "category": "resource_constrained",
+    "first": 201,
+    "last": 206,
+    "count": 6,
+    "model": 3,
+    "human": 0
+  },
+  {
+    "category": "desktop_integration",
+    "first": 207,
+    "last": 214,
+    "count": 8,
+    "model": 0,
+    "human": 0
+  }
+]

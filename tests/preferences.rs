@@ -39,6 +39,19 @@ fn scoped_opt_in_preferences() {
     chat(
         "",
         &[],
+        "/remember global language english\n/remember project language hinglish\n",
+    );
+    assert!(chat("", &[], "/memory\n").contains("project language · hinglish"));
+    assert!(!chat("other", &[], "/memory\n").contains("hinglish"));
+    assert!(!chat("", &["--private"], "/memory\n").contains("hinglish"));
+    chat(
+        "",
+        &[],
+        "/forget project language\n/forget global language\n",
+    );
+    chat(
+        "",
+        &[],
         "/remember global style concise\n/remember project style detailed\n/remember project model auto\n",
     );
     let out = chat("", &[], "/model\n/memory\n");

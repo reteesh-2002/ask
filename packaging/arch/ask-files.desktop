@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Inspect with ASK
+Comment=Find passages or summarize up to five local files
+Exec=ask-desktop --files %F
+Icon=ask
+Terminal=false
+Type=Application
+NoDisplay=true
+MimeType=text/plain;text/markdown;text/html;text/css;text/x-rust;application/javascript;text/x-python;application/toml;

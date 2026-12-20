@@ -2,6 +2,7 @@ use super::{
     App, Msg,
     palette::{Ink, mix},
 };
+
 use iced::{
     Border, Center, Color, Element, Fill, Font,
     widget::{
@@ -122,21 +123,28 @@ fn centered(content: View<'_>) -> View<'_> {
 impl App {
     fn composer(&self) -> View<'_> {
         let p = self.ink;
-        let busy = self.job.is_some();
-        let input = text_input("Type a question or local command", &self.draft)
-            .id("entry")
-            .on_input(Msg::Edit)
-            .on_submit(Msg::Send)
-            .padding([6, 4])
-            .size(18)
-            .style(move |_, _| text_input::Style {
-                background: Color::TRANSPARENT.into(),
-                border: Border::default(),
-                placeholder: p.muted,
-                value: p.fg,
-                icon: p.fg,
-                selection: mix(p.card, p.accent, 0.35),
-            });
+        let busy = self.job.is_some() || self.file_job.is_some() || self.preparing.is_some();
+        let input = text_input(
+            if self.reading || self.selection.is_some() {
+                "What should ASK do with this text?"
+            } else {
+                "Type a question or local command"
+            },
+            &self.draft,
+        )
+        .id("entry")
+        .on_input(Msg::Edit)
+        .on_submit(Msg::Send)
+        .padding([6, 4])
+        .size(18)
+        .style(move |_, _| text_input::Style {
+            background: Color::TRANSPARENT.into(),
+            border: Border::default(),
+            placeholder: p.muted,
+            value: p.fg,
+            icon: p.fg,
+            selection: mix(p.card, p.accent, 0.35),
+        });
         let action = button(icon(if busy { STOP } else { ARROW }, p.on, 20.))
             .padding(10)
             .on_press(if busy { Msg::Stop } else { Msg::Send })
@@ -167,8 +175,12 @@ impl App {
         .into()
     }
     pub fn layout(&self) -> View<'_> {
+        if let Some(p) = &self.pending {
+            return crate::confirmation::view(p.path(), self.action_id);
+        }
         let p = self.ink;
         let models = pick_list(self.models.as_slice(), Some(&self.model), Msg::Select)
+            .width(218)
             .text_size(14)
             .padding([6, 4])
             .style(move |_, _| pick_list::Style {
@@ -182,20 +194,167 @@ impl App {
         let mut head = row![icon(LAYERS, p.accent, 18.), models, space::horizontal()]
             .spacing(10)
             .align_y(Center);
-        if !self.turns.is_empty() {
+        if self.reading || self.selection.is_some() {
+            if self.turns.is_empty() {
+                head = head.push(
+                    pick_list(
+                        ["Instant", "Balanced", "Deep"],
+                        Some(self.speed),
+                        Msg::Speed,
+                    )
+                    .text_size(14),
+                );
+            } else {
+                head = head.push(text("Esc to dismiss").size(13).color(p.muted));
+            }
+        }
+        if self.job.is_none() && !self.turns.is_empty() && self.selection.is_some() {
+            head = head.push(
+                button("Back to text")
+                    .on_press(Msg::Back)
+                    .style(button::text),
+            );
+        }
+        if self.original.is_some() && self.job.is_none() {
+            head = head.push(
+                button("Undo draft")
+                    .on_press(Msg::UndoDraft)
+                    .style(button::text),
+            );
+        }
+        if !self.turns.is_empty() || self.selection.is_some() {
             head = head.push(
                 button(text("Clear").size(14))
                     .on_press(Msg::Clear)
                     .style(button::text),
             );
         }
+        head = head.push(
+            button(text("Settings").size(14))
+                .style(button::text)
+                .on_press(Msg::Settings),
+        );
         let mut page = column![
             space().height(14),
             centered(head.into()),
             space().height(14),
             line(p)
         ];
-        if self.turns.is_empty() {
+        if self.settings_open {
+            let label = if super::tray::enabled() {
+                "System tray · On"
+            } else {
+                "System tray · Off"
+            };
+            let hint = if self.tray_error {
+                "Could not save tray setting."
+            } else {
+                "Super + A  ·  Ask about selected text"
+            };
+            page = page
+                .push(centered(
+                    row![
+                        button(label).on_press(Msg::ToggleTray).style(button::text),
+                        space::horizontal(),
+                        text(hint).size(13).color(p.muted)
+                    ]
+                    .padding([8, 0])
+                    .align_y(Center)
+                    .into(),
+                ))
+                .push(line(p));
+        }
+        if self.reading {
+            page = page.push(container(text("Reading selection…").color(p.muted)).center(Fill));
+        } else if let Some(result) = &self.selection
+            && self.turns.is_empty()
+        {
+            let file_mode = std::env::args().nth(1).as_deref() == Some("--files");
+            let mut body = column![
+                text(if file_mode {
+                    "LOCAL FILES"
+                } else if self.original.is_some() {
+                    "SESSION DRAFT"
+                } else if std::env::args().nth(1).as_deref() == Some("--stdin") {
+                    "EDITOR INPUT"
+                } else {
+                    "PRIMARY SELECTION"
+                })
+                .font(Font::MONOSPACE)
+                .size(13)
+                .color(p.accent)
+            ]
+            .spacing(14);
+            match result {
+                Ok(value) => {
+                    let actions = if file_mode {
+                        row![
+                            button("Summarize files").on_press(Msg::Quick("Summarize files")),
+                            button("Find passages").on_press(Msg::FindFiles(false)),
+                            button("Related terms").on_press(Msg::FindFiles(true))
+                        ]
+                    } else if value.trim_start().starts_with(['{', '[']) {
+                        row![
+                            button("Format JSON").on_press(Msg::Quick("Format JSON")),
+                            button("Minify JSON").on_press(Msg::Quick("Minify JSON")),
+                            button("Explain").on_press(Msg::Quick("Explain this text."))
+                        ]
+                    } else {
+                        row![]
+                    }
+                    .spacing(6);
+                    let preview = &value[..value.floor_char_boundary(value.len().min(6000))];
+                    let label = if file_mode {
+                        "Only these files · local excerpts with line numbers · no model"
+                    } else if value.trim_start().starts_with(['{', '[']) {
+                        "Local JSON · check the result before copying. Duplicate keys may be lost."
+                    } else {
+                        match self.speed {
+                            "Instant" => {
+                                "Local tools · No Ollama. Ask a question ending in ? to find matching passages."
+                            }
+                            "Deep" => {
+                                "Full selection · Large documents may take hours. Cancel anytime."
+                            }
+                            _ => "Ask about the selection or describe what you want done.",
+                        }
+                    };
+                    body = body
+                        .push(
+                            text(format!(
+                                "{} words · {} bytes{}",
+                                self.words,
+                                value.len(),
+                                if preview.len() < value.len() {
+                                    " · Preview truncated"
+                                } else {
+                                    ""
+                                }
+                            ))
+                            .color(p.accent)
+                            .size(14),
+                        )
+                        .push(scrollable(text(preview).size(17)).height(Fill))
+                        .push(text(label).size(13).color(p.muted));
+                    if file_mode || value.trim_start().starts_with(['{', '[']) {
+                        body = body.push(actions);
+                    }
+                    if self.original.is_some() {
+                        body = body.push(button("Copy draft").on_press(Msg::CopyDraft));
+                    }
+                }
+                Err(e) => {
+                    body = body
+                        .push(text(e))
+                        .push(button("Use normal mode").on_press(Msg::Clear))
+                }
+            }
+            page = page.push(
+                container(centered(body.into()))
+                    .padding([18, 0])
+                    .height(Fill),
+            );
+        } else if self.turns.is_empty() {
             let home = column![
                 masthead(p, self.compact),
                 space().height(if self.compact { 12 } else { 26 }),
@@ -236,7 +395,21 @@ impl App {
                 );
                 let mut body = Column::new().spacing(10).width(Fill);
                 let running = i + 1 == self.turns.len() && self.job.is_some();
-                if t.answer.is_empty() && running {
+                if running && self.selection.is_some() {
+                    let progress = self.job.as_ref().map_or(0., |j| j.progress());
+                    body = body
+                        .push(
+                            text(format!(
+                                "{}% · {} words · {}s elapsed",
+                                (progress * 100.) as usize,
+                                self.words,
+                                self.started.elapsed().as_secs()
+                            ))
+                            .color(p.muted),
+                        )
+                        .push(iced::widget::progress_bar(0.0..=1.0, progress).girth(6))
+                        .push(button("Cancel").on_press(Msg::Stop).style(button::text));
+                } else if t.answer.is_empty() && running {
                     body = body.push(
                         text(format!(
                             "Working{}",
@@ -277,8 +450,13 @@ impl App {
                         body = body.push(text(line).size(16))
                     }
                 }
-                let mut meta = row![text(&t.status).size(12).color(p.muted), space::horizontal()]
-                    .align_y(Center);
+                let status = if running && self.selection.is_some() {
+                    ""
+                } else {
+                    &t.status
+                };
+                let mut meta =
+                    row![text(status).size(12).color(p.muted), space::horizontal()].align_y(Center);
                 if !running && !t.answer.is_empty() {
                     meta = meta.push(
                         button(if self.copied == Some(i) {
@@ -289,6 +467,24 @@ impl App {
                         .on_press(Msg::Copy(i))
                         .style(button::text),
                     );
+                }
+                if i + 1 == self.turns.len()
+                    && let Some((old, new)) = self.revision()
+                {
+                    meta = meta.push(
+                        button(if self.reviewing {
+                            "Hide changes"
+                        } else {
+                            "Review"
+                        })
+                        .on_press(Msg::Review)
+                        .style(button::text),
+                    );
+                    if self.reviewing {
+                        body=body.push(text("Before").color(p.muted)).push(text(old)).push(text("After").color(p.muted)).push(text(new))
+                        .push(text("Only the ASK draft changes. Copy to transfer it to your editor.").size(13))
+                        .push(button("Use as draft").on_press(Msg::UseDraft));
+                    }
                 }
                 body = body.push(meta);
                 feed = feed
@@ -301,7 +497,7 @@ impl App {
             .push(centered(self.composer()))
             .push(
                 container(
-                    text("Local session    /    Independent prompts")
+                    text("Local session    /    Clear to forget")
                         .size(12)
                         .color(p.muted),
                 )

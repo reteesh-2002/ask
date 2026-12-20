@@ -126,13 +126,14 @@ fn location(scope: &str, key: &str) -> Result<PathBuf, String> {
         }
         _ => return Err("Use global or project".into()),
     };
-    if !matches!(key, "style" | "model") {
-        return Err("Choose style or model".into());
+    if !matches!(key, "style" | "model" | "language") {
+        return Err("Choose style, language or model".into());
     }
     Ok(root.join("ask-preferences").join(format!("v1-{tag}-{key}")))
 }
 fn valid(key: &str, value: &str) -> bool {
     match key {
+        "language" => matches!(value, "english" | "hindi" | "hinglish" | "auto"),
         "style" => matches!(value, "concise" | "detailed" | "technical"),
         "model" => crate::settings::validate_model(value).is_ok(),
         _ => false,
@@ -174,13 +175,13 @@ pub fn command(q: &str, private: bool) -> Result<String, String> {
     let parts = q.split_whitespace().collect::<Vec<_>>();
     const HELP: &str = concat!(
         "Use /memory, /remember project|global style concise|technical|detailed, ",
-        "/remember project|global model NAME or /forget project|global style|model"
+        "/remember project|global model NAME, /remember project|global language auto|english|hindi|hinglish or /forget project|global style|model|language"
     );
     match parts.as_slice() {
         ["/memory"] => {
             let mut rows = Vec::new();
             for scope in ["project", "global"] {
-                for key in ["style", "model"] {
+                for key in ["style", "model", "language"] {
                     if let Some(v) = read(scope, key)? {
                         rows.push(format!("{scope} {key} · {v}"))
                     }

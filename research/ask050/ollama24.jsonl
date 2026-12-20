@@ -1,0 +1,4 @@
+{"answer":"17 + 25 = 42","backend":"ollama","case":1,"correct":false,"elapsed_ms":1894}
+{"answer":"734","backend":"ollama","case":2,"correct":true,"elapsed_ms":335}
+{"answer":"32 + 21 = 53","backend":"ollama","case":3,"correct":false,"elapsed_ms":700}
+{"answer":"915","backend":"ollama","case":4,"correct":true,"elapsed_ms":317}

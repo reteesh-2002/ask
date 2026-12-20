@@ -1,4 +1,9 @@
-use std::os::unix::fs::MetadataExt;
+use std::io::Read;
+use std::os::unix::{
+    fs::{MetadataExt, OpenOptionsExt},
+    io::AsRawFd,
+};
+use std::time::{Duration, Instant};
 use std::{
     fs,
     io::{BufRead, IsTerminal},
@@ -100,6 +105,48 @@ fn trusted(entry: &Entry) -> bool {
             .symlink_metadata()
             .is_ok_and(|m| m.is_file() && m.uid() == 0 && m.mode() & 0o022 == 0)
 }
+// Keep the root-owned launcher open across approval. Revalidate its contents,
+// including Exec, even when the displayed name has not changed.
+struct Launcher {
+    file: fs::File,
+    contents: Vec<u8>,
+    identity: (u64, u64),
+}
+impl Launcher {
+    fn read(path: &Path) -> Option<Self> {
+        let file = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(0x20000 | 0x800)
+            .open(path)
+            .ok()?;
+        let meta = file.metadata().ok()?;
+        if !meta.is_file() || meta.len() > 131072 {
+            return None;
+        }
+        let mut contents = vec![];
+        (&file).take(131073).read_to_end(&mut contents).ok()?;
+        if contents.len() > 131072 {
+            return None;
+        }
+        Some(Self {
+            file,
+            contents,
+            identity: (meta.dev(), meta.ino()),
+        })
+    }
+    fn unchanged(&self, path: &Path) -> bool {
+        Self::read(path).is_some_and(|current| {
+            self.identity == current.identity && self.contents == current.contents
+        })
+    }
+    fn pinned(&self) -> PathBuf {
+        PathBuf::from(format!(
+            "/proc/{}/fd/{}",
+            std::process::id(),
+            self.file.as_raw_fd()
+        ))
+    }
+}
 pub fn open(query: &str, input: &mut (impl BufRead + IsTerminal)) -> Result<String, String> {
     let items = discover(query);
     let [entry] = items.as_slice() else {
@@ -120,18 +167,23 @@ pub fn open(query: &str, input: &mut (impl BufRead + IsTerminal)) -> Result<Stri
             "{description}\nPreview only. Interactive confirmation required."
         ));
     }
-    eprint!("Open {}? [y/N] ", crate::clean(&description));
+    let launcher = Launcher::read(&entry.path).ok_or("Cannot verify application.")?;
+    let started = Instant::now();
+    eprint!("Open {}? [y/N] (30s) ", crate::clean(&description));
     let mut answer = String::new();
     input.read_line(&mut answer).map_err(|e| e.to_string())?;
     if answer.trim() != "y" {
         return Ok("Cancelled.".into());
     }
-    if !trusted(entry) || discover(query) != items {
+    if started.elapsed() >= Duration::from_secs(30) {
+        return Err("Approval expired.".into());
+    }
+    if !trusted(entry) || discover(query) != items || !launcher.unchanged(&entry.path) {
         return Err("Application changed. Cancelled.".into());
     }
     let status = Command::new("/usr/bin/gio")
         .arg("launch")
-        .arg(&entry.path)
+        .arg(launcher.pinned())
         .current_dir("/")
         .env("PATH", "/usr/bin:/bin")
         .stdin(Stdio::null())
@@ -160,5 +212,22 @@ fn exported_desktops_and_portable_files_are_discovery_only() {
     scan(&dir, "AppImage", "reader", &mut found);
     assert_eq!(found.len(), 2);
     assert!(found.iter().all(|e| !trusted(e)));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn launch_rejects_same_name_changes() {
+    let dir = std::env::temp_dir().join(format!("ask-launch-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let file = dir.join("test.desktop");
+    let original = "Name=Example\nExec=first";
+    fs::write(&file, original).unwrap();
+    let snapshot = Launcher::read(&file).unwrap();
+    assert!(snapshot.unchanged(&file));
+    fs::write(&file, "Name=Example\nExec=other").unwrap();
+    assert!(!snapshot.unchanged(&file));
+    fs::rename(&file, dir.join("old")).unwrap();
+    fs::write(&file, original).unwrap();
+    assert!(!snapshot.unchanged(&file));
     fs::remove_dir_all(dir).unwrap();
 }
