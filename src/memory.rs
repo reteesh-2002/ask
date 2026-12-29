@@ -49,6 +49,19 @@ pub fn report(view: View) -> String {
         lines.push(
             "Grouped by process name. Shared RSS pages can be counted more than once.".into(),
         );
+        let model_kib: u128 = groups
+            .iter()
+            .filter(|(name, _, _)| {
+                matches!(name.as_str(), "ollama" | "llama-server" | "ollama_llama_se")
+            })
+            .map(|(_, _, rss)| *rss)
+            .sum();
+        if model_kib > 0 {
+            lines.push(format!(
+                "Model process RSS {:.1} MiB. Resident memory alone cannot show active inference.",
+                model_kib as f64 / 1024.
+            ));
+        }
         let sample = crate::system::sample_ram();
         if let Some((used, total)) = sample {
             lines.push(format!(

@@ -1,4 +1,5 @@
 mod compare;
+mod process;
 mod sample;
 use std::{
     sync::mpsc,
@@ -17,6 +18,7 @@ pub struct Sample {
 pub fn run() -> String {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
+        let before = process::snapshot();
         let start = Instant::now();
         let mut samples = Vec::new();
         for i in 0..3 {
@@ -26,6 +28,12 @@ pub fn run() -> String {
             samples.push(sample::read(start.elapsed().as_millis() as u64));
         }
         let mut out = compare::report(&samples);
+        let delta = samples[0]
+            .cpu
+            .zip(samples[2].cpu)
+            .and_then(|(a, b)| b.1.checked_sub(a.1));
+        out.push('\n');
+        out.push_str(&process::report(&before, &process::snapshot(), delta));
         let groups = crate::memory::report(crate::memory::View::Grouped);
         if let Some(line) = groups
             .lines()

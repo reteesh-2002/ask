@@ -253,6 +253,21 @@ pub fn respond(
     let previous = last.take();
     let normalized = crate::intent::normalize(q);
     let mut key = normalized.as_str();
+    if context
+        && matches!(
+            key,
+            "what changed in this project"
+                | "git status"
+                | "what changed in my project"
+                | "check repository"
+                | "check git status"
+        )
+    {
+        if preview {
+            return Some(serde_json::json!({"local":"repository clarification"}).to_string());
+        }
+        return Some(repository_prompt(std::path::Path::new("/usr/bin/git")));
+    }
     if matches!(
         key,
         "what is ram"
@@ -311,7 +326,24 @@ pub fn respond(
     if context
         && matches!(
             key,
-            "why is my laptop slow" | "why is my computer slow" | "why is my pc slow"
+            "why is my laptop slow"
+                | "why is my computer slow"
+                | "why is my pc slow"
+                | "slow pc"
+                | "pc is slow"
+                | "laptop is slow"
+                | "computer is slow"
+                | "lagging"
+                | "laptop is lagging"
+                | "pc is lagging"
+                | "why is my laptop lagging"
+                | "why is my pc lagging"
+                | "using my cpu"
+                | "consuming my cpu"
+                | "using the most cpu"
+                | "using cpu"
+                | "cpu hogs"
+                | "recheck cpu"
         )
     {
         if preview {
@@ -461,5 +493,30 @@ mod tests {
             format_battery_entry("BAT2", Some("Battery"), None, None, None, None, None),
             None
         );
+    }
+}
+
+fn repository_prompt(git: &std::path::Path) -> String {
+    let supported = std::process::Command::new(git)
+        .env_clear()
+        .arg("--version")
+        .output()
+        .ok()
+        .filter(|v| v.status.success())
+        .and_then(|v| String::from_utf8(v.stdout).ok())
+        .is_some_and(|s| {
+            s.strip_prefix("git version ")
+                .and_then(|v| v.split('.').next()?.parse::<u32>().ok())
+                .is_some_and(|v| v >= 2)
+        });
+    if !supported {
+        return "Git is missing or unsupported. No repository inspected.".into();
+    }
+    "Which repository should I inspect? Specify its folder. No repository inspected yet.".into()
+}
+#[test]
+fn rejects_missing_and_wrong_git() {
+    for path in ["/nonexistent/git", "/usr/bin/false"] {
+        assert!(repository_prompt(std::path::Path::new(path)).contains("unsupported"));
     }
 }

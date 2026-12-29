@@ -5,17 +5,45 @@
 
 ASK is a local personal assistant for working with your files, applications and system from anywhere on your desktop.
 
-[Current product scope](PROJECT_PLAN.md) · [Workboard](BOARD.html)
+[Current product scope](PROJECT_PLAN.md) · [Roadmap](TASKS.md) · [Known limitations](PROJECT_STATE.md)
+
+## Try ASK offline
+
+Build the CLI and desktop with Rust and the required Linux desktop libraries installed.
+
+```sh
+cargo build --locked --release
+cargo build --locked --release --manifest-path desktop/Cargo.toml
+./desktop/target/release/ask-desktop
+```
+
+Try **What's consuming my RAM?**, **Why is my laptop slow?** or **Find my resumes in Documents**. After a search, try **show the second one** for its path or **open number 2** for a local TXT, Markdown or PDF preview. In the desktop app, leave the input empty and use **↑ / ↓** to inspect file types, parent folders and full paths. Press **Esc** during a scan to cancel it.
+
+After a search, try **the Python one**, **second**, **no, the first one**, then **open it**. ASK asks for a number if several names match. **Remove** or `forget file` drops the selection and leaves the search results and files intact. **Clear** drops the session. The optional Hyprland shortcut opens a blank prompt. Choose **Use selection** to explicitly attach highlighted text. General chat requires a local model.
+
+## Desktop file actions · experimental
+
+Start with disposable files in Documents or Downloads. Search first. The number in each command refers to the latest result list. Check the full paths and click the specific action within 30 seconds. Escape cancels. A successful change clears old results.
+
+| Request | What happens |
+|---|---|
+| `open 1 in viewer` | Review the file and a supported system viewer. TXT, Markdown and PDF support depends on installed viewers. |
+| `move 1 to Downloads` | Move a single file to an existing folder. Use `undo move` for a separate reverse preview. |
+| `second`, then `create a folder in Downloads named My Stuff`, then `move it there` | Use the selected file and verified new folder. Approve each operation separately. |
+| `move 1,2 to Documents/Reports` | Preview up to ten numbered files. Exclude conflicts before approving. A new conflict stops remaining moves. Undo covers only the verified subset. |
+| `delete 1` | Review a single recoverable move to the existing home Trash. Use `restore it` to review restoration. |
+
+No overwrite, permanent deletion, directory moves or cross-device copies. Undo and restore depend on the latest in-memory receipts. Clear or closing ASK discards those receipts. Files already in Trash remain there. If an action reports uncertainty, inspect both paths before retrying.
 
 ## Search one selected file
 
-Select a full path to a supported source or text file under your home folder. Press **Super + A** and enter `find in this file: deployment`. ASK ranks matches locally and shows the filename and line number. The file must be a plain UTF-8 file up to 64 KiB with no hidden components, spaces or links. Only the selected path is read. A no-match answer means none of the search terms matched.
+Select a full path to a supported source or text file under your home folder. Press **Super + A**, choose **Use selection** and enter `find in this file: deployment`. ASK ranks matches locally and shows the filename and line number. The file must be a plain UTF-8 file up to 64 KiB with no hidden components or links. Only the selected path is read. A no-match answer means none of the search terms matched.
 
 ## Actions and Linux diagnostics
 
 In desktop chat or `ask chat`, try these requests.
 
-- **Create a folder named Projects in Downloads** shows the destination. Choose Create or type `y` in a terminal within 30 seconds. Cancel or press Escape in the dialog to decline. Only a new empty folder directly under `~/Downloads` is supported. Use 1–64 ASCII letters, digits, underscores or hyphens with no leading hyphen. Piped chat cannot approve changes.
+- **Create a folder named Projects in Downloads** shows the destination. Choose Create or type `y` in a terminal within 30 seconds. Cancel or press Escape in the dialog to decline. Only a new empty folder directly under `~/Downloads` is supported. Use up to 64 Unicode letters or digits, single interior spaces, underscores or hyphens. Avoid leading hyphens. Piped chat cannot approve changes.
 - **Open my latest resume** previews a matching file from Documents inside ASK. Use **summarize it** for local excerpts. Tied timestamps require a narrower search. PDF extraction covers up to three pages.
 - **Why is my laptop slow?** takes three live samples over about half a second. **Check again** repeats the measurement. Pressure is the share of time at least one task waited for CPU, memory or I/O. A short sample can miss intermittent slowdowns. Grouped memory can include shared pages more than once.
 
@@ -106,7 +134,7 @@ ASK can start local Ollama on demand after a refused connection. This needs a wo
 ./target/release/ask summarize @notes.txt
 ```
 
-In chat try `/package bash` or `/summarize @notes.txt`. Pacman checks installed names and providers. In a package conversation, “is NAME” changes the subject and “is it installed?” checks again. A different topic or /clear forgets the package. Spelling suggestions use cached repository names and never install anything. Other installation methods are outside its scope. Summaries send the file text to the selected local model without conversation history. Review for secrets first. Use a relative path with no hidden components, spaces or links and a UTF-8 txt, md, csv, rst or log file up to 3,200 bytes (1,400 in low mode). File preview shows the path without reading it. Chat highlights headings and code fences on color terminals. Set `NO_COLOR=1` for plain output.
+In chat try `/package bash` or `/summarize @notes.txt`. Pacman checks installed names and providers. In a package conversation, “is NAME” changes the subject and “is it installed?” checks again. A different topic or /clear forgets the package. Spelling suggestions use cached repository names and never install anything. Other installation methods are outside its scope. Summaries send the file text to the selected local model without conversation history. Review for secrets first. Use a relative path with no hidden components or links and a UTF-8 txt, md, csv, rst or log file up to 3,200 bytes (1,400 in low mode). File preview shows the path without reading it. Chat highlights headings and code fences on color terminals. Set `NO_COLOR=1` for plain output.
 
 ### Local readings and model choice
 
@@ -116,7 +144,7 @@ Try `ask uptime`, `ask processes` or `ask network`. Network reports cumulative b
 
 For unfamiliar wording try `/measure tell me the time elapsed since this device booted`. Recognized questions work offline. Otherwise ASK sends just the question and fixed tool instructions to local Ollama for classification. Rust reads the selected metric. The model cannot provide values, paths or executable commands through this interface. Check the metric label because model selection can be wrong. Ordinary AI replies are unverified.
 
-In chat, use `/stats`, `/model`, `/model qwen3:1.7b` or `/model auto`. The session selection expires on exit. Experimental `--model auto` requests Granite 3.1 MoE 1B for everyday chat and Qwen3 1.7B for code, edits and diagnostics. It requires idle Ollama and requests immediate release after each answer. For repeated turns with one model, choose it directly. See [control results](research/ask024/README.md).
+In chat, use `/stats`, `/model`, `/model qwen3:1.7b` or `/model auto`. The session selection expires on exit. Experimental `--model auto` requests Granite 3.1 MoE 1B for everyday chat and Qwen3 1.7B for code, edits and diagnostics. It requires idle Ollama and requests immediate release after each answer. For repeated turns with one model, choose it directly.
 
 Preview prints the request including your input. Use synthetic data. For answers, start a trusted local Ollama with cloud disabled with qwen3:0.6b installed. The CLI selects --model first, then ASK_MODEL, then the saved preference, then qwen3:0.6b. No automatic downloads or fallback.
 
@@ -174,14 +202,12 @@ Enter `find in these files: alpha` or choose **Summarize files**. Up to five sup
 
 For selected JSON, enter `format json` or `minify json`. This parses and serializes the value locally. Key order, duplicate keys and numeric spelling may change. In terminal chat use `/remember project language hinglish` and inspect with `/memory`.
 
-Build from this checkout with cached crates using `cd packaging/arch && makepkg`. The local archive is unsigned. Verify the existing build from the repository root with `(cd dist && sha256sum -c SHA256SUMS)`. See [benchmark coverage](benchmarks/README.md) and [CPU pilot](research/ask050/README.md).
+Build from this checkout with cached crates using `cd packaging/arch && makepkg`. The local archive is unsigned. See [test coverage](tests/fixtures/benchmarks/README.md).
 
-## Five-phase skeleton · local preview 2
+## Additional local commands
 
 - Run `target/release/ask capabilities` for a local JSON report without contacting Ollama. PATH and sibling flags describe discovery only. The checkout uses separate build directories.
 - Pipe editor text into `desktop/target/release/ask-desktop --stdin`. Try **Format JSON** on a JSON object or enter **unique lines**, **trim lines**, **sort lines** or **word count**. These operations work offline. Text output normalizes line endings and filters control characters.
 - After a successful change, choose **Review → Use as draft**. Compare the changed block, copy the result to your editor or undo the last draft. Only ASK's session changes. Clear discards the draft and undo. The editor retains control of its own document.
 - Open text files with `--files` and choose **Related terms**. Try `related in files: rollout` to include deployment and release. The small built-in vocabulary is opt-in per query. **Find passages** stays literal. No index is kept.
 - Verify an extracted trusted preview 2 package with `cargo run --locked --offline --example staged_check -- /absolute/path/to/extracted-root`. Requires desktop-file-validate. This tests layout and offline workflows independently of the checkout, without installing.
-
-See the [historical preview plan](docs/SKELETON.md).

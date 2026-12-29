@@ -15,4 +15,4 @@ Assets live outside Git under `~/.local/share/ask/specialists`. To reproduce, co
 
 ## Limitations
 
-[Trial evidence](../research/ask046a/pilot/) includes synthetic inputs, first outputs and guarded translations. Harper checks American English, skips likely code, paths, URLs and lines longer than 8192 bytes, and returns up to 100 suggestions. OPUS handles short segments independently. Decimal and negative instruction checks are partial. They cannot detect most meaning errors. Verify all output before use.
+Harper checks American English, skips likely code, paths, URLs and lines longer than 8192 bytes, and returns up to 100 suggestions. OPUS handles short segments independently. Decimal and negative instruction checks are partial. They cannot detect most meaning errors. Verify all output before use.

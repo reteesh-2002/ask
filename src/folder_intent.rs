@@ -4,82 +4,114 @@ struct Token<'a> {
     text: &'a str,
 }
 
+enum LocMatch {
+    Downloads { next: usize, has_colon: bool },
+    Missing,
+    Unsafe,
+    Other,
+}
+
 pub fn parse(q: &str) -> Option<Result<&str, String>> {
     let trimmed = q.trim();
-    let trimmed = trimmed.strip_suffix(['.', '!']).unwrap_or(trimmed);
+    let trimmed = trimmed
+        .strip_suffix('!')
+        .or_else(|| {
+            (!trimmed.ends_with("..") && !trimmed.ends_with("/."))
+                .then(|| trimmed.strip_suffix('.'))
+                .flatten()
+        })
+        .unwrap_or(trimmed);
     let tokens = tokenize(trimmed);
     if tokens.is_empty() || is_compound(&tokens) {
         return None;
     }
 
     let mut i = 0;
-    if !tokens.get(i)?.text.eq_ignore_ascii_case("create") {
+    let first = tokens[i].text;
+    if first.eq_ignore_ascii_case("create") || first.eq_ignore_ascii_case("make") {
+        i += 1;
+        if tokens
+            .get(i)
+            .is_some_and(|t| t.text.eq_ignore_ascii_case("me"))
+        {
+            i += 1;
+        }
+        if tokens.get(i).is_some_and(|t| {
+            t.text.eq_ignore_ascii_case("a")
+                || t.text.eq_ignore_ascii_case("an")
+                || t.text.eq_ignore_ascii_case("the")
+        }) {
+            i += 1;
+        }
+        if tokens
+            .get(i)
+            .is_some_and(|t| t.text.eq_ignore_ascii_case("new"))
+        {
+            i += 1;
+        }
+    } else if first.eq_ignore_ascii_case("new") {
+        i += 1;
+    } else {
+        return None;
+    }
+
+    if !tokens.get(i).is_some_and(|t| is_folder_noun(t.text)) {
         return None;
     }
     i += 1;
-    if tokens
-        .get(i)
-        .is_some_and(|t| t.text.eq_ignore_ascii_case("a"))
-    {
-        i += 1;
-    }
-    if tokens
-        .get(i)
-        .is_some_and(|t| t.text.eq_ignore_ascii_case("new"))
-    {
-        i += 1;
-    }
-    if !tokens.get(i)?.text.eq_ignore_ascii_case("folder") {
-        return None;
-    }
-    i += 1;
 
-    let kw = tokens.get(i)?.text;
-    if is_name_kw(kw) {
-        let name_start = i + 1;
-        let in_idx = tokens[name_start..]
-            .iter()
-            .rposition(|t| t.text.eq_ignore_ascii_case("in"))
-            .map(|rel| name_start + rel)?;
-        if in_idx + 2 != tokens.len() {
-            return None;
-        }
-        let loc = tokens[in_idx + 1].text;
-        if !is_downloads(loc) {
-            return if is_unsafe_downloads_loc(loc) {
-                Some(Err("unsafe Downloads path".to_string()))
-            } else {
-                None
-            };
-        }
-        if in_idx == name_start {
-            return Some(Err("folder name must not be empty".to_string()));
-        }
-        let raw = &trimmed[tokens[name_start].start..tokens[in_idx - 1].end];
-        return Some(validate_name(raw));
+    if i >= tokens.len() {
+        return Some(Err(
+            "folder name and Downloads location are required".to_string()
+        ));
     }
 
-    if kw.eq_ignore_ascii_case("in") {
-        let loc = tokens.get(i + 1)?.text;
-        if !is_downloads(loc) {
-            return if is_unsafe_downloads_loc(loc) {
-                Some(Err("unsafe Downloads path".to_string()))
-            } else {
-                None
-            };
-        }
-        if !is_name_kw(tokens.get(i + 2)?.text) {
-            return None;
-        }
-        let name_start = i + 3;
-        if name_start >= tokens.len() {
-            return Some(Err("folder name must not be empty".to_string()));
-        }
-        let raw = &trimmed[tokens[name_start].start..tokens[tokens.len() - 1].end];
-        return Some(validate_name(raw));
+    if is_loc_kw(tokens[i].text) {
+        return match parse_downloads_loc(&tokens[i + 1..]) {
+            LocMatch::Downloads { next, has_colon } => {
+                let mut name_start = i + 1 + next;
+                if name_start >= tokens.len() {
+                    return Some(Err("What should I name the folder?".to_string()));
+                }
+                if is_name_kw(tokens[name_start].text) {
+                    name_start += 1;
+                } else if !has_colon {
+                    return None;
+                }
+                Some(validate_name_span(&tokens[name_start..], trimmed))
+            }
+            LocMatch::Missing => Some(Err(
+                "Where should I create it? Specify in Downloads".to_string()
+            )),
+            LocMatch::Unsafe => Some(Err("unsafe Downloads path".to_string())),
+            LocMatch::Other => None,
+        };
     }
 
-    None
+    let name_start = if is_name_kw(tokens[i].text) { i + 1 } else { i };
+    if name_start >= tokens.len() {
+        return Some(Err("What should I name the folder?".to_string()));
+    }
+    let Some(loc_idx) =
+        find_last_unquoted_loc_kw(&tokens[name_start..]).map(|rel| name_start + rel)
+    else {
+        return Some(Err(
+            "Where should I create it? Specify in Downloads".to_string()
+        ));
+    };
+    match parse_downloads_loc(&tokens[loc_idx + 1..]) {
+        LocMatch::Downloads { next, has_colon } => {
+            if has_colon || loc_idx + 1 + next != tokens.len() {
+                return None;
+            }
+            Some(validate_name_span(&tokens[name_start..loc_idx], trimmed))
+        }
+        LocMatch::Missing => Some(Err(
+            "Where should I create it? Specify in Downloads".to_string()
+        )),
+        LocMatch::Unsafe => Some(Err("unsafe Downloads path".to_string())),
+        LocMatch::Other => None,
+    }
 }
 
 fn tokenize(s: &str) -> Vec<Token<'_>> {
@@ -127,8 +159,78 @@ fn is_compound(tokens: &[Token<'_>]) -> bool {
     })
 }
 
+fn is_folder_noun(w: &str) -> bool {
+    w.eq_ignore_ascii_case("folder")
+        || w.eq_ignore_ascii_case("directory")
+        || w.eq_ignore_ascii_case("dir")
+}
+
 fn is_name_kw(w: &str) -> bool {
+    let w = w.strip_suffix(':').unwrap_or(w);
     w.eq_ignore_ascii_case("named") || w.eq_ignore_ascii_case("called")
+}
+
+fn is_loc_kw(w: &str) -> bool {
+    w.eq_ignore_ascii_case("in")
+        || w.eq_ignore_ascii_case("inside")
+        || w.eq_ignore_ascii_case("under")
+}
+
+fn find_last_unquoted_loc_kw(tokens: &[Token<'_>]) -> Option<usize> {
+    let mut quote: Option<char> = None;
+    let mut last_idx = None;
+    for (idx, tok) in tokens.iter().enumerate() {
+        let in_quote_at_start = quote.is_some();
+        for ch in tok.text.chars() {
+            match quote {
+                Some(q) if ch == q => quote = None,
+                None if ch == '"' || ch == '\'' => quote = Some(ch),
+                _ => {}
+            }
+        }
+        if !in_quote_at_start && quote.is_none() && is_loc_kw(tok.text) {
+            last_idx = Some(idx);
+        }
+    }
+    last_idx
+}
+
+fn parse_downloads_loc(tokens: &[Token<'_>]) -> LocMatch {
+    let mut i = 0;
+    if tokens
+        .get(i)
+        .is_some_and(|t| t.text.eq_ignore_ascii_case("my") || t.text.eq_ignore_ascii_case("the"))
+    {
+        i += 1;
+    }
+    let Some(tok) = tokens.get(i) else {
+        return LocMatch::Missing;
+    };
+    let (loc, mut has_colon) = match tok.text.strip_suffix(':') {
+        Some(s) => (s, true),
+        None => (tok.text, false),
+    };
+    if !is_downloads(loc) {
+        return if is_unsafe_downloads_loc(loc) {
+            LocMatch::Unsafe
+        } else {
+            LocMatch::Other
+        };
+    }
+    i += 1;
+    if !has_colon {
+        if let Some(next_tok) = tokens.get(i) {
+            let (word, colon) = match next_tok.text.strip_suffix(':') {
+                Some(s) => (s, true),
+                None => (next_tok.text, false),
+            };
+            if is_folder_noun(word) {
+                has_colon = colon;
+                i += 1;
+            }
+        }
+    }
+    LocMatch::Downloads { next: i, has_colon }
 }
 
 fn is_downloads(w: &str) -> bool {
@@ -151,23 +253,41 @@ fn strip_outer_quotes(s: &str) -> &str {
     }
 }
 
+fn validate_name_span<'a>(name_tokens: &[Token<'_>], src: &'a str) -> Result<&'a str, String> {
+    if name_tokens.is_empty() {
+        return Err("What should I name the folder?".to_string());
+    }
+    let raw = &src[name_tokens[0].start..name_tokens[name_tokens.len() - 1].end];
+    let quoted = strip_outer_quotes(raw.trim()) != raw.trim();
+    if !quoted && name_tokens.iter().any(|t| is_loc_kw(t.text)) {
+        return Err("ambiguous folder name or location".to_string());
+    }
+    validate_name(raw)
+}
+
 fn validate_name(raw: &str) -> Result<&str, String> {
     let name = strip_outer_quotes(raw.trim());
-    if name.is_empty() {
-        return Err("folder name must not be empty".to_string());
+    if name.trim().is_empty() {
+        return Err("What should I name the folder?".to_string());
     }
-    if name.len() > 64 {
-        return Err("folder name must be at most 64 ASCII characters".to_string());
+    if name != name.trim() {
+        return Err("folder name must not have leading or trailing whitespace".to_string());
+    }
+    if name.chars().count() > 64 || name.len() > 255 {
+        return Err("folder name must be at most 64 characters and 255 bytes".to_string());
     }
     if name.starts_with('-') {
         return Err("folder name must not start with a hyphen".to_string());
     }
+    if name.starts_with('.') {
+        return Err("folder name must not start with a dot".to_string());
+    }
     if !name
-        .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        .chars()
+        .all(|ch| ch.is_alphanumeric() || matches!(ch, '_' | '-' | ' '))
     {
         return Err(
-            "folder name may only contain ASCII letters, digits, underscores, and hyphens"
+            "folder name may only contain letters, digits, spaces, underscores, and hyphens"
                 .to_string(),
         );
     }
@@ -203,6 +323,42 @@ mod tests {
         assert_eq!(
             parse("CREATE A NEW FOLDER CALLED MixEd_Case-9 IN DOWNLOADS!"),
             Some(Ok("MixEd_Case-9"))
+        );
+        assert_eq!(
+            parse("make me a new directory named Work Files in my Downloads folder"),
+            Some(Ok("Work Files"))
+        );
+        assert_eq!(
+            parse("new folder Trips 2026 under the Downloads directory"),
+            Some(Ok("Trips 2026"))
+        );
+        assert_eq!(
+            parse("make a dir inside ~/Downloads/: Backups"),
+            Some(Ok("Backups"))
+        );
+        assert_eq!(
+            parse("create a folder Projects in Downloads"),
+            Some(Ok("Projects"))
+        );
+        assert_eq!(
+            parse("create a folder named My Folder in Downloads"),
+            Some(Ok("My Folder"))
+        );
+        assert_eq!(
+            parse("create a folder in Downloads named My Folder"),
+            Some(Ok("My Folder"))
+        );
+        assert_eq!(
+            parse("create a folder named café in Downloads"),
+            Some(Ok("café"))
+        );
+        assert_eq!(
+            parse("create a folder named 日本語フォルダ in Downloads"),
+            Some(Ok("日本語フォルダ"))
+        );
+        assert_eq!(
+            parse("create a folder named \"Notes in 2026\" in Downloads"),
+            Some(Ok("Notes in 2026"))
         );
     }
 
@@ -247,6 +403,14 @@ mod tests {
         let too_long = "a".repeat(65);
         let q_err = format!("create a folder named {too_long} in Downloads");
         assert!(matches!(parse(&q_err), Some(Err(_))));
+
+        let ok_unicode = "é".repeat(64);
+        let q_uni_ok = format!("create a folder named {ok_unicode} in Downloads");
+        assert_eq!(parse(&q_uni_ok), Some(Ok(ok_unicode.as_str())));
+
+        let too_many_bytes = "𠀀".repeat(64);
+        let q_bytes_err = format!("create a folder named {too_many_bytes} in Downloads");
+        assert!(matches!(parse(&q_bytes_err), Some(Err(_))));
     }
 
     #[test]
@@ -291,8 +455,7 @@ mod tests {
             parse("create a folder named Projects in Downloads/sub"),
             None
         );
-        assert_eq!(parse("create a folder named Projects"), None);
-        assert_eq!(parse("create a folder in Downloads"), None);
+        assert_eq!(parse("create a folder named Projects in Downloads/."), None);
         assert_eq!(
             parse("create a folder named Projects in Downloads extra"),
             None
@@ -300,8 +463,15 @@ mod tests {
     }
 
     #[test]
-    fn unsafe_names_and_paths_return_err() {
+    fn missing_location_name_and_unsafe_paths_return_err() {
         let cases = [
+            "create a folder",
+            "create a folder named Projects",
+            "create a folder in Downloads",
+            "create a folder in",
+            "create a folder named Projects in",
+            "create a folder named Projects in my",
+            "create a folder in Downloads:",
             "create a folder named -bad in Downloads",
             "create a folder named - in Downloads",
             "create a folder named ../escape in Downloads",
@@ -311,17 +481,17 @@ mod tests {
             "create a folder named a\\b in Downloads",
             "create a folder named .hidden in Downloads",
             "create a folder named foo.bar in Downloads",
-            "create a folder named My Folder in Downloads",
-            "create a folder in Downloads named My Folder",
             "create a folder named a;b in Downloads",
             "create a folder named a$b in Downloads",
             "create a folder named a\0b in Downloads",
-            "create a folder named café in Downloads",
             "create a folder named \"../evil\" in Downloads",
             "create a folder named \"\" in Downloads",
+            "create a folder named \"   \" in Downloads",
+            "create a folder named \" padded\" in Downloads",
             "create a folder named in Downloads",
             "create a folder in Downloads named",
             "create a folder named foo in bar in Downloads",
+            "create a folder named Projects in Downloads/..",
             "create a folder named Projects in Downloads/../etc",
             "create a folder named Projects in Downloads\0evil",
         ];

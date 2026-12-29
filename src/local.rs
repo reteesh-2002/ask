@@ -7,6 +7,7 @@ impl Tool<'_> {
     pub fn preview(&self) -> String {
         let (key, value) = match self {
             Self::Weather => ("weather unavailable", ""),
+            Self::FileQuestion => ("clarify files", ""),
             Self::Find(v) => ("find", *v),
             Self::App(v) => ("application", *v),
             Self::Open(v) => ("open", *v),
@@ -27,6 +28,10 @@ impl Tool<'_> {
             Self::Weather => {
                 Ok("I can’t check live weather here. No weather provider is connected.".into())
             }
+            Self::FileQuestion => Ok(
+                "Do you want to find a file? Try ‘find my resume in Documents’. No files changed."
+                    .into(),
+            ),
             Self::Clarify => Ok("Which resource do you mean? Try ‘what’s using my RAM?’".into()),
             Self::Explain => Ok(format!(
                 "Fresh sample · grouped by process name. Multiple windows and helper processes can add up. Shared pages can appear more than once. A single reading cannot explain the cause or prove a leak.\n{}",
@@ -43,7 +48,7 @@ impl Tool<'_> {
                 .unwrap_or_else(|| format!("No matching desktop application for {name}."))),
             Self::Open("") => Ok("Which application? Use /open NAME.".into()),
             Self::Open(name) => crate::apps::open(name, input),
-            Self::Find(query) => Search::new(query).map(|s| s.display()),
+            Self::Find(query) => Search::new(query, &|| false).map(|s| s.display()),
         }
     }
 }

@@ -2,7 +2,13 @@ use iced::alignment::{Horizontal, Vertical};
 use iced::widget::{button, column, container, row, scrollable, text};
 use iced::{Color, Font, Length, Theme};
 
-pub fn view(path: &str, id: u64) -> iced::Element<'_, crate::Msg> {
+pub fn view(
+    path: String,
+    id: u64,
+    label: &'static str,
+    count: usize,
+    enabled: bool,
+) -> iced::Element<'static, crate::Msg> {
     let destination = container(
         scrollable(
             text(path)
@@ -23,8 +29,8 @@ pub fn view(path: &str, id: u64) -> iced::Element<'_, crate::Msg> {
             button(text("Cancel"))
                 .on_press(crate::Msg::Decide(id, false))
                 .style(button::secondary),
-            button(text("Create"))
-                .on_press(crate::Msg::Decide(id, true))
+            button(text(label))
+                .on_press_maybe(enabled.then_some(crate::Msg::Decide(id, true)))
                 .style(button::primary),
         ]
         .spacing(8.0),
@@ -32,20 +38,29 @@ pub fn view(path: &str, id: u64) -> iced::Element<'_, crate::Msg> {
     .width(Length::Fill)
     .align_x(Horizontal::Right);
 
-    let card = container(
-        column![
-            text("Create this folder?").size(16.0),
-            text("In Downloads · approval expires in 30 seconds").size(13.0),
-            destination,
-            actions,
-        ]
-        .spacing(10.0)
-        .width(Length::Fill),
-    )
-    .width(Length::Fill)
-    .max_width(460.0)
-    .padding(16.0)
-    .style(container::bordered_box);
+    let mut body = column![
+        text(format!("{label}?")).size(18),
+        text("Approval expires in 30 seconds").size(13),
+        destination
+    ]
+    .spacing(10)
+    .width(Length::Fill);
+    if count > 1 {
+        let mut options = iced::widget::Column::new();
+        for i in 0..count {
+            options = options.push(
+                button(text(format!("Exclude item {}", i + 1)))
+                    .on_press(crate::Msg::Omit(id, i))
+                    .style(button::text),
+            );
+        }
+        body = body.push(scrollable(options).height(70));
+    }
+    let card = container(body.push(actions))
+        .width(Length::Fill)
+        .max_width(460.0)
+        .padding(16.0)
+        .style(container::bordered_box);
 
     container(card)
         .width(Length::Fill)

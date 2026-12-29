@@ -384,10 +384,10 @@ pub fn chat(mut base: Value, mut source: &str, context: bool, private: bool) -> 
             }
             continue;
         }
-        if crate::files::handles(q) {
+        if crate::files::handles(q, search.as_ref()) {
             local_reads += 1;
             reading = None;
-            println!("{}", clean(&crate::files::turn(&mut search, q)));
+            println!("{}", clean(&crate::files::turn(&mut search, q, &|| false)));
             continue;
         }
         search = None;

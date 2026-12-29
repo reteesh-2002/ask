@@ -129,7 +129,7 @@ pub fn run(
                 }
             }
             Step::Find(name) => {
-                let results = crate::search::find(std::path::Path::new("."), name)?;
+                let results = crate::search::find(std::path::Path::new("."), name, &|| false)?;
                 if results.paths.is_empty() {
                     return Err("No workspace matches".into());
                 }

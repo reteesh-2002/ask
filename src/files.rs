@@ -1,14 +1,25 @@
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+static NEXT: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ResultId {
+    generation: u64,
+    index: usize,
+}
+
 pub struct Search {
+    generation: u64,
     root: PathBuf,
+    base: PathBuf,
     needle: String,
     ambiguous: bool,
-    latest_file: Option<(PathBuf, std::fs::Metadata)>,
-    selected: Option<(String, String)>,
+    files: Vec<(usize, PathBuf, std::fs::Metadata)>,
+    selected: Option<ResultId>,
     results: crate::search::Results,
 }
 impl Search {
-    pub fn new(query: &str) -> Result<Self, String> {
+    pub fn new(query: &str, cancelled: &dyn Fn() -> bool) -> Result<Self, String> {
         let mut root = PathBuf::from(".");
         let mut needle = query.strip_prefix("my ").unwrap_or(query);
         if let Some((term, folder)) = needle.rsplit_once(" in ") {
@@ -31,39 +42,84 @@ impl Search {
                 .join("Documents");
             needle = "resume";
         }
-        Self::run(root, needle)
+        Self::run(root, needle, cancelled)
     }
-    fn run(root: PathBuf, needle: &str) -> Result<Self, String> {
-        let results = crate::search::find(&root, needle)?;
+    fn run(root: PathBuf, needle: &str, cancelled: &dyn Fn() -> bool) -> Result<Self, String> {
+        let results = crate::search::find(&root, needle, cancelled)?;
         let base = root.canonicalize().map_err(|_| "Folder unavailable.")?;
         let mut candidates = results
             .paths
             .iter()
-            .filter_map(|p| {
+            .take(results.file_count)
+            .enumerate()
+            .filter_map(|(index, p)| {
                 let path = base.join(p);
                 let meta = path.symlink_metadata().ok()?;
                 if !meta.is_file() || path.canonicalize().ok()? != path {
                     return None;
                 }
-                Some((path, meta))
+                Some((index, path, meta))
             })
             .collect::<Vec<_>>();
-        candidates.sort_by_key(|(_, m)| m.modified().ok());
-        let latest_file = candidates.pop();
-        let ambiguous = latest_file.as_ref().is_some_and(|(_, m)| {
-            m.modified().is_err()
-                || candidates
-                    .last()
-                    .is_some_and(|(_, other)| m.modified().ok() == other.modified().ok())
-        });
+        candidates.sort_by_key(|(_, _, m)| m.modified().ok());
+        let ambiguous = match candidates.as_slice() {
+            [.., (_, _, prev), (_, _, last)] => {
+                last.modified().is_err() || prev.modified().ok() == last.modified().ok()
+            }
+            [(_, _, only)] => only.modified().is_err(),
+            [] => false,
+        };
         Ok(Self {
+            generation: NEXT.fetch_add(1, Ordering::Relaxed),
             ambiguous,
-            latest_file,
+            files: candidates,
+            base,
             root,
             needle: needle.to_string(),
             selected: None,
             results,
         })
+    }
+    #[allow(dead_code)]
+    pub fn checked_source(&self, index: Option<usize>) -> Result<PathBuf, String> {
+        use std::os::unix::fs::MetadataExt;
+        let index = index
+            .or_else(|| self.subject().map(|(id, _)| id.index))
+            .ok_or("Select a file number first.")?;
+        let (_, path, m) = self
+            .files
+            .iter()
+            .find(|(i, _, _)| *i == index)
+            .ok_or("Select a regular file from the current list.")?;
+        let now = path
+            .symlink_metadata()
+            .map_err(|_| "File unavailable. Search again.")?;
+        let id = |m: &std::fs::Metadata| (m.dev(), m.ino(), m.ctime(), m.ctime_nsec(), m.len());
+        if !now.is_file() || id(&now) != id(m) || path.canonicalize().ok().as_ref() != Some(path) {
+            return Err("File changed. Search again.".into());
+        }
+        Ok(path.clone())
+    }
+    pub fn detail(&self, index: usize) -> Option<String> {
+        let path = self.base.join(self.results.paths.get(index)?);
+        let kind = if index >= self.results.file_count {
+            "Folder".into()
+        } else {
+            path.extension().and_then(|s| s.to_str()).map_or_else(
+                || "File".into(),
+                |s| format!("{} file", s.to_ascii_uppercase()),
+            )
+        };
+        Some(format!(
+            "Result {} · {} · {}\n{}",
+            index + 1,
+            kind,
+            path.parent()?
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy(),
+            path.display()
+        ))
     }
     pub fn display(&self) -> String {
         let r = &self.results;
@@ -78,20 +134,102 @@ impl Search {
             text.push_str(&format!(" · {} unreadable", r.skipped))
         }
         if r.paths.is_empty() {
-            text.push_str(
-                "\nNo matches in scanned entries. Try another folder with ‘search Documents too’.",
-            );
+            let next = if self.root.ends_with("Documents") {
+                "Downloads"
+            } else {
+                "Documents"
+            };
+            text.push_str(&format!(
+                "\nNo matches in scanned entries. Try ‘search {next} too’."
+            ));
         }
         for (i, p) in r.paths.iter().enumerate() {
+            if i == r.file_count {
+                text.push_str("\nFolders");
+            }
             text.push_str(&format!("\n{}. {p}", i + 1))
         }
         text
     }
-    pub fn follow(&mut self, q: &str) -> Option<Result<String, String>> {
-        let lower = q.trim_end_matches('?').to_ascii_lowercase();
+    fn id(&self, index: usize) -> ResultId {
+        ResultId {
+            generation: self.generation,
+            index,
+        }
+    }
+    pub fn subject(&self) -> Option<(ResultId, &str)> {
+        let id = self.selected?;
+        (id.generation == self.generation)
+            .then_some((id, self.results.paths.get(id.index)?.as_str()))
+    }
+    pub fn forget(&mut self, id: ResultId) {
+        if self.selected == Some(id) {
+            self.selected = None;
+        }
+    }
+    fn choose(&mut self, index: usize, open: bool) -> Result<String, String> {
+        self.selected = None;
+        if open {
+            return self.preview(index, false, false);
+        }
+        let detail = self.detail(index).ok_or("No such search result.")?;
+        if index < self.results.file_count {
+            self.selected = Some(self.id(index));
+        }
+        Ok(detail)
+    }
+    fn describe(&mut self, term: &str, open: bool) -> Result<String, String> {
+        let current = self.subject().map(|(id, _)| id.index);
+        if matches!(term, "it" | "other") && current.is_none() {
+            return Err("Which file? Choose a result number first.".into());
+        }
+        let mut hits = Vec::new();
+        for (i, path) in self
+            .results
+            .paths
+            .iter()
+            .take(self.results.file_count)
+            .enumerate()
+        {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            let matched = match term {
+                "it" => Some(i) == current,
+                "other" => Some(i) != current,
+                _ => matches_name(name, term),
+            };
+            if matched {
+                hits.push(i);
+            }
+        }
+        match hits.as_slice() {
+            [] => Err("No matching file in these results. Try a number from the list.".into()),
+            [i] => self.choose(*i, open),
+            _ => {
+                let mut message = String::from("Which file? Choose a result number.");
+                for i in hits {
+                    message.push_str(&format!("\n{}. {}", i + 1, self.results.paths[i]));
+                }
+                Err(message)
+            }
+        }
+    }
+    pub fn follow(
+        &mut self,
+        q: &str,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Option<Result<String, String>> {
+        let lower = q.trim_end_matches(['?', '.', '!']).to_lowercase();
+        if matches!(lower.as_str(), "forget file" | "unselect file") {
+            if let Some((id, _)) = self.subject() {
+                self.forget(id);
+            }
+            return Some(Ok("File selection cleared.".into()));
+        }
         if matches!(
             lower.as_str(),
-            "open the latest one"
+            "latest"
+                | "the latest one"
+                | "open the latest one"
                 | "open latest"
                 | "open the newest one"
                 | "summarize the latest one"
@@ -101,43 +239,42 @@ impl Search {
         }
         if matches!(lower.as_str(), "summarize it" | "summarise it") {
             return Some(
-                self.selected
-                    .as_ref()
-                    .map(|(name, text)| summary(name, text))
-                    .ok_or_else(|| "Choose a file with ‘open the latest one’ first.".into()),
+                self.subject()
+                    .map(|(id, _)| id.index)
+                    .ok_or_else(|| "Choose a file with ‘open number 1’ first.".to_string())
+                    .and_then(|i| self.preview(i, true, false)),
             );
         }
-        if let Some(n) = lower
-            .strip_prefix("show ")
-            .map(|s| s.strip_prefix("the ").unwrap_or(s))
-        {
+        if let Some((open, number)) = numbered(&lower) {
             self.selected = None;
-            let i = match n {
-                "first" | "first one" => 1,
-                "second" | "second one" => 2,
-                "third" | "third one" => 3,
-                _ => n.parse::<usize>().ok()?,
+            let Some(index) = number
+                .checked_sub(1)
+                .filter(|&i| i < self.results.paths.len())
+            else {
+                return Some(Err(
+                    "No such search result. Choose a number from the list.".into()
+                ));
             };
-            return Some(
-                self.results
-                    .paths
-                    .get(i.checked_sub(1)?)
-                    .map(|p| format!("Result {i} · {}", self.root.join(p).display()))
-                    .ok_or_else(|| "No such search result.".into()),
-            );
+            return Some(self.choose(index, open));
+        }
+        if let Some((open, term)) = reference(&lower) {
+            return Some(self.describe(term, open));
+        }
+        if app_conflict(self, &lower) {
+            return Some(Ok("A file matches that name. Use ‘open number 2’ with its result number, or ‘launch’ followed by the app name.".into()));
         }
         let result = if let Some(term) = lower
             .strip_prefix("try ")
             .and_then(|v| v.strip_suffix(" instead"))
         {
-            Self::run(self.root.clone(), term)
+            Self::run(self.root.clone(), term, cancelled)
         } else if let Some(folder) = lower
             .strip_prefix("search ")
             .and_then(|v| v.strip_suffix(" too"))
         {
-            Self::new(&format!("{} in {folder}", self.needle))
+            Self::new(&format!("{} in {folder}", self.needle), cancelled)
         } else if lower == "search again" {
-            Self::run(self.root.clone(), &self.needle)
+            Self::run(self.root.clone(), &self.needle, cancelled)
         } else {
             return None;
         };
@@ -158,8 +295,24 @@ fn summary(name: &str, text: &str) -> String {
 
 impl Search {
     fn latest(&mut self, summarize: bool) -> Result<String, String> {
-        if self.ambiguous {
+        if self.ambiguous
+            || self.results.limited
+            || self.results.skipped > 0
+            || self.files.len() != self.results.file_count
+        {
             return Err("Multiple possible latest files. Narrow the search.".into());
+        }
+        let index = self
+            .files
+            .last()
+            .ok_or("No regular file among these results.")?
+            .0;
+        self.preview(index, summarize, true)
+    }
+
+    fn preview(&mut self, index: usize, summarize: bool, latest: bool) -> Result<String, String> {
+        if index >= self.results.file_count {
+            return Err("That result is a folder. Choose a file number.".into());
         }
         use std::{
             fs,
@@ -170,10 +323,11 @@ impl Search {
             },
             process::{Command, Stdio},
         };
-        let (path, meta) = self
-            .latest_file
-            .as_ref()
-            .ok_or("No regular file among these results.")?;
+        let (_, path, meta) = self
+            .files
+            .iter()
+            .find(|(id, _, _)| *id == index)
+            .ok_or("File unavailable. Search again.")?;
         if path.canonicalize().ok().as_ref() != Some(path) {
             return Err("Search result changed. Search again.".into());
         }
@@ -184,7 +338,7 @@ impl Search {
             .to_ascii_lowercase();
         if !matches!(ext.as_str(), "md" | "txt" | "pdf") {
             return Err(
-                "Latest file cannot be previewed. Supported formats are TXT, MD and PDF.".into(),
+                "This file cannot be previewed. Supported formats are TXT, MD and PDF.".into(),
             );
         }
         if meta.len() > 8 * 1024 * 1024 {
@@ -199,6 +353,7 @@ impl Search {
         let opened = file.metadata().map_err(|_| "File unavailable.")?;
         if !opened.is_file()
             || opened.len() != meta.len()
+            || (opened.ctime(), opened.ctime_nsec()) != (meta.ctime(), meta.ctime_nsec())
             || opened.modified().ok() != meta.modified().ok()
             || (meta.dev(), meta.ino()) != (opened.dev(), opened.ino())
             || fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))
@@ -261,19 +416,85 @@ impl Search {
                 ""
             }
         );
+        let label = if latest {
+            "latest modified file among displayed results".into()
+        } else {
+            format!("result {}", index + 1)
+        };
         let answer = if summarize {
             summary(&name, &text)
         } else {
             let end = text.floor_char_boundary(1200);
             format!(
-                "Preview · latest modified file among displayed results · {name}\n{}{}",
+                "Preview · {label} · {name}\n{}{}",
                 &text[..end],
                 if end < text.len() { "…" } else { "" }
             )
         };
-        self.selected = Some((name, text));
+        self.selected = Some(self.id(index));
         Ok(answer)
     }
+}
+
+fn matches_name(name: &str, term: &str) -> bool {
+    let lower = name.to_lowercase();
+    let split = |c: char| !c.is_alphanumeric();
+    let mut words = term.split(split).filter(|w| !w.is_empty()).peekable();
+    words.peek().is_some() && words.all(|word| lower.split(split).any(|part| part == word))
+}
+
+fn reference(key: &str) -> Option<(bool, &str)> {
+    let (open, body) = if let Some(rest) = key.strip_prefix("open ") {
+        (true, rest)
+    } else {
+        (false, key.strip_prefix("show ").unwrap_or(key))
+    };
+    let body = body.strip_prefix("the ").unwrap_or(body);
+    if matches!(body, "it" | "that file" | "this file") {
+        return Some((open, "it"));
+    }
+    let term = body
+        .strip_suffix(" one")
+        .or_else(|| body.strip_prefix("that "))
+        .or_else(|| matches!(body, "pdf" | "txt" | "md").then_some(body))?;
+    if term.is_empty() || term.contains(['/', '\\']) {
+        return None;
+    }
+    Some((open, term))
+}
+
+// Only complete references are consumed here. Leave named applications to the launcher.
+fn numbered(key: &str) -> Option<(bool, usize)> {
+    let key = key
+        .strip_prefix("no, ")
+        .or_else(|| key.strip_prefix("no "))
+        .unwrap_or(key);
+    let key = key.strip_suffix(" instead").unwrap_or(key);
+    let (verb, rest) = match key.split_once(' ') {
+        Some((v @ ("show" | "open"), r)) => (v, r),
+        _ => ("show", key),
+    };
+
+    let rest = rest.trim().strip_prefix("the ").unwrap_or(rest.trim());
+    let rest = rest
+        .strip_prefix("number ")
+        .or_else(|| rest.strip_prefix("result "))
+        .unwrap_or(rest)
+        .trim();
+    let value = rest.strip_prefix('#').unwrap_or(rest).trim();
+    let number = if !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()) {
+        value.parse().unwrap_or(0)
+    } else {
+        let ordinal = value.strip_suffix(" one").unwrap_or(value);
+        [
+            "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+            "tenth",
+        ]
+        .iter()
+        .position(|&word| word == ordinal)?
+            + 1
+    };
+    Some((verb == "open", number))
 }
 
 pub fn direct(q: &str) -> bool {
@@ -282,7 +503,17 @@ pub fn direct(q: &str) -> bool {
         "open my latest resume" | "open my latest résumé" | "open my latest cv"
     )
 }
-pub fn handles(q: &str) -> bool {
+fn app_conflict(s: &Search, key: &str) -> bool {
+    key.strip_prefix("open ").is_some_and(|term| {
+        s.results
+            .paths
+            .iter()
+            .take(s.results.file_count)
+            .any(|path| matches_name(path.rsplit('/').next().unwrap_or(path), term))
+    })
+}
+pub fn handles(q: &str, search: Option<&Search>) -> bool {
+    let active = search.is_some();
     if direct(q) {
         return true;
     }
@@ -292,10 +523,23 @@ pub fn handles(q: &str) -> bool {
     ) {
         return true;
     }
-    let key = q.trim_end_matches('?').to_ascii_lowercase();
-    let n = key
-        .strip_prefix("show ")
-        .map(|s| s.strip_prefix("the ").unwrap_or(s));
+    let key = q.trim_end_matches(['?', '.', '!']).to_lowercase();
+    let explicit = key.starts_with("open ") || key.starts_with("show ");
+    if search.is_some_and(|s| app_conflict(s, &key)) {
+        return true;
+    }
+    if active
+        && (reference(&key).is_some()
+            || matches!(
+                key.as_str(),
+                "latest" | "the latest one" | "forget file" | "unselect file"
+            ))
+    {
+        return true;
+    }
+    if explicit && key.ends_with(" one") && reference(&key).is_some() {
+        return true;
+    }
     matches!(
         key.as_str(),
         "summarize it"
@@ -305,19 +549,15 @@ pub fn handles(q: &str) -> bool {
             | "open the newest one"
             | "summarize the latest one"
             | "search again"
-    ) || n.is_some_and(|v| {
-        matches!(
-            v,
-            "first" | "first one" | "second" | "second one" | "third" | "third one"
-        ) || v.parse::<usize>().is_ok()
-    }) || key.starts_with("try ") && key.ends_with(" instead")
+    ) || (active || explicit) && numbered(&key).is_some()
+        || key.starts_with("try ") && key.ends_with(" instead")
         || key.starts_with("search ") && key.ends_with(" too")
 }
 
-pub fn turn(state: &mut Option<Search>, q: &str) -> String {
+pub fn turn(state: &mut Option<Search>, q: &str, cancelled: &dyn Fn() -> bool) -> String {
     if direct(q) {
         *state = None;
-        let mut s = match Search::new("my resume") {
+        let mut s = match Search::new("my resume", cancelled) {
             Ok(v) => v,
             Err(e) => return e,
         };
@@ -334,7 +574,7 @@ pub fn turn(state: &mut Option<Search>, q: &str) -> String {
     }
     if let Some(crate::tools::Tool::Find(term)) = crate::tools::parse(q, None) {
         *state = None;
-        return match Search::new(term) {
+        return match Search::new(term, cancelled) {
             Ok(s) => {
                 let out = s.display();
                 *state = Some(s);
@@ -343,8 +583,48 @@ pub fn turn(state: &mut Option<Search>, q: &str) -> String {
             Err(e) => e,
         };
     }
-    match state.as_mut().and_then(|s| s.follow(q)) {
+    match state.as_mut().and_then(|s| s.follow(q, cancelled)) {
         Some(Ok(v) | Err(v)) => v,
         None => "Which search? Start with ‘find my resume’.".into(),
+    }
+}
+
+#[cfg(test)]
+mod context_tests {
+    use super::*;
+    #[test]
+    fn visible_references_stale_ids_and_replacements() {
+        let root = std::env::temp_dir().join(format!("ask-refs-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        for name in ["Python-resume.txt", "Python_resume.md", "Rust-resume.txt"] {
+            std::fs::write(root.join(name), name).unwrap();
+        }
+        let fresh = || Search::run(root.clone(), "resume", &|| false).unwrap();
+        let mut s = fresh();
+        let ambiguous = s
+            .follow("open the Python one", &|| false)
+            .unwrap()
+            .unwrap_err();
+        assert!(ambiguous.contains("Python-resume.txt") && ambiguous.contains("Python_resume.md"));
+        assert!(
+            s.follow("open the missing one", &|| false)
+                .unwrap()
+                .is_err()
+        );
+        s.follow("second", &|| false).unwrap().unwrap();
+        let old = s.subject().unwrap().0;
+        s = fresh();
+        s.follow("second", &|| false).unwrap().unwrap();
+        s.forget(old);
+        let (id, name) = s.subject().unwrap();
+        assert_ne!(id, old);
+        let path = root.join(name);
+        std::fs::rename(&path, root.join("renamed")).unwrap();
+        assert!(s.follow("open it", &|| false).unwrap().is_err());
+        std::fs::write(&path, "replacement").unwrap();
+        assert!(s.follow("summarize it", &|| false).unwrap().is_err());
+        s.forget(id);
+        assert!(s.subject().is_none());
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

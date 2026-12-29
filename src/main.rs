@@ -424,7 +424,7 @@ fn run() -> Result<(), String> {
             if preview {
                 println!("{}", serde_json::json!({"local":"preview latest resume"}))
             } else {
-                println!("{}", clean(&files::turn(&mut None, &question)))
+                println!("{}", clean(&files::turn(&mut None, &question, &|| false)))
             }
             return Ok(());
         }

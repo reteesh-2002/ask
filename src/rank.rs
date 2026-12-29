@@ -14,7 +14,7 @@ pub fn score(name: &str, query: &str) -> Option<u8> {
     } else if n_stem == q {
         if stem_raw == query.trim() { 10 } else { 15 }
     } else if tokens(&n_stem).any(|t| t == q) {
-        25
+        18
     } else if let Some(alt) = syn(&q)
         && n_stem == alt
     {
@@ -39,6 +39,8 @@ pub fn score(name: &str, query: &str) -> Option<u8> {
     Some(
         base.saturating_add(if n_name != q && is_backup(name, &n_name) {
             150
+        } else if n_name != q && tokens(&n_stem).any(|t| matches!(t, "template" | "templates")) {
+            80
         } else {
             0
         }),
@@ -91,6 +93,7 @@ mod tests {
     fn ranking_and_synonyms() {
         assert!(score("cv.pdf", "cv.pdf") < score("cv.pdf", "cv"));
         assert!(score("cv.pdf", "cv") < score("my_cv.pdf", "cv"));
+        assert!(score("my_cv.pdf", "cv") < score("resume.pdf", "cv"));
         assert!(score("CV.pdf", "résumé").is_some());
         assert!(score("résumé_2025.pdf", "cv").is_some());
         assert_eq!(score("opencv.png", "résumé"), None);

@@ -1,177 +1,111 @@
-# Project state
+# ASK · first-use review · 21 December 2026
 
-## Current direction · 19 December 2026
+**Would I keep the shortcut?** For a quick memory check, yes. To find a resume while applying for a job, I would switch back to the file manager. I had to know the right mode, guess the exact wording and remember a result number.
 
-Plain-text actions hidden on request. 127 CLI and 31 desktop tests passed. Release binaries rebuilt. Xvfb verified the plain editor view. ASK-058 remains next.
+## First five minutes
 
-The assistant scope in PROJECT_PLAN.md supersedes all older plans. ASK-058 is ready for a baseline test. No new workflow is claimed verified. The previous [board snapshot](docs/preview-board.js) and preview records remain available. This change affects planning and dashboard data only.
+The normal window looks clean. Its three examples are system overview, memory by process and model inventory. They make ASK look like a system monitor. I would show “Find my resumes”, “What's using my RAM?” and “Create a folder” instead. Model choice and speed can stay in settings.
 
-## Previous development records
+The command bound to Super + A opened a selection error when nothing was highlighted. It offered “Use normal mode” but still asked what to do with the missing text. With unrelated text highlighted, my file search returned a technical Ollama error. Starting from normal mode made a bigger difference than changing anything about the model.
 
-## Five-phase skeleton · preview 2
+| Task | Result of the offline desktop trial |
+|---|---|
+| 058 | “Find my resumes in Documents” missed all three synthetic files and suggested searching Documents again. “find resume in Documents” found both Resume files and a CV. Missing Desktop returned “root is not a directory”. |
+| 059 | “show the second one” immediately after search displayed the correct path. “open the Python one” looked for an app, although two Python files were visible. The next ordinal request lost the search. |
+| 060 | Grouped memory usage, available RAM and a shared-page caveat appeared. Useful without a model. |
+| 061 | Two short intervals produced an honest “no clear bottleneck” answer. No sustained slowdown was tested. |
+| 062 | Correctly reported the installed Git package and version. Typo handling remains open. |
+| 063 | Asking about project changes in a synthetic Git working directory fell through to the unavailable model. No repository picker appeared. |
+| 064 | A synthetic user launcher was recognized and restricted to preview. A trusted system launch was not exercised. |
+| 065 | ASK showed the exact Reports folder, asked for approval and created it in the disposable Downloads directory. Verified on disk. |
+| 066 | “organize my downloads” gave a model error instead of asking which files to organize. No moves tested. |
+| 067 | “remember my certificates folder” gave a model error instead of asking for a path. No memory was saved. |
 
-Three AGY QA Sentinel preflight requests returned advisory cases, including a truncated search response. Codex implemented and verified the changes. 126 CLI, 31 desktop and 4 specialist tests passed. Formatting, targeted Clippy, release binaries, package checksums, isolated staged checks and Xvfb draft review passed. See [evidence](docs/SKELETON.md).
+## Evidence and limits
 
-## Alpha build · 19 December 2026
+The desktop release ran under Xvfb with a disposable HOME. The test drove the same --selection entry point used by the shortcut and the normal window. A substitute selection reader returned empty or unrelated text. A substitute curl returned exit 7 to simulate unavailable inference. The restricted PATH can affect external tools. This did not test physical key delivery, real Wayland focus, live inference, persistence or a successful external app launch. AGY QA Sentinel supplied suggested checks only. Codex ran the trials.
 
-Ten additional AGY sessions supplied fixture drafts and technical reviews. Codex integrated and tested the Rust changes. 125 CLI, 28 desktop and 4 specialist tests passed. Clippy passed on the CLI binary, backend example, inventory test and desktop and specialist targets. Unsigned Arch package in dist extracted and passed checksum, launcher validation and a [two-file Xvfb check](research/ask050/desktop-smoke.png). No host install or publication.
+## Workspace
 
+TASKS.md is the active roadmap. Previous dashboards, research, standalone benchmark tools, old documents, local packages and test evidence are in the ignored .archive directory. The test inventory still requires the datasets under tests/fixtures/benchmarks. The remaining targets passed 160 tests and all three release builds. Counts exclude archived example targets. No application behavior changed during this review.
 
-## ASK-048–057 · 19 December 2026
+## Planning follow-up · 21 December 2026
 
-12 AGY advisory sessions applied plan-master, code-reviewer, security-verifier, runtime-reliability and qa-sentinel instructions. Codex executed the checks. Offline all-target suites passed 121 CLI, 27 desktop and 4 specialist tests. Strict Clippy passed for the CLI binary and all desktop and specialist targets. Root and desktop release builds passed. Three Xvfb toggle cycles and a disposable CLI staging and removal check passed. No live web request, model benchmark, package installation or publishing. See [delivery plan](docs/ASK-048-057.md).
+The next build remains ASK-058. The roadmap now prioritizes everyday file operations and an 8/10 first-user target. No application change or live file action in this planning pass.
 
-## ASK-045B · 19 December 2026
+A release CLI chat replay used an isolated home, three synthetic files named Cloud Resume.txt, Python Resume.txt and Python CV.txt, an unrelated Meeting notes.txt and a curl stub returning exit 7. Each request used a fresh session. The score counts filenames in stdout, not ranking accuracy. No model inference was needed.
 
-Replayed the selected BOARD.html path in the release Iced overlay on Xvfb with a synthetic PRIMARY provider. Static title, labels and script references returned locally. 111 CLI and 27 desktop tests passed.
+| Exact input | Relevant names returned | curl attempted |
+|---|---:|---|
+| find resume in Documents | 3 | No |
+| find resumes in Documents | 0 | No |
+| Find my resumes in Documents | 0 | No |
+| find my resume | 3 | No |
+| find my CV | 3 | No |
+| find my résumé | 3 | No |
+| find my resuem | 3 | No |
+| show me my resumes | 0 | Yes |
+| where is my resume? | 0 | Yes |
+| could you find my resume in Documents? | 0 | Yes |
+| search Documents for my resume | 0 | Yes |
+| Documents mein mera resume dhundo | 0 | Yes |
 
-## ASK-046 and ASK-047 · Release review · 19 December 2026
+Five complete matches in twelve prompts, two empty local searches and five curl attempts. No unrelated filename appeared. This small scenario is a regression baseline, not a general model accuracy score.
 
-Built both releases offline. CLI 110 tests, desktop 27 including socket tests. Strict CLI binary and desktop Clippy passed. Six AGY CLI drafts completed in isolated copies. Codex reviewed, shortened the comparison and test code, integrated and verified. No named AGY skill invoked. See [release evidence](docs/ASK-046-047.md#release-evidence).
+“Why is my laptop slow?” measured two local intervals over 500 ms. “What's consuming my RAM?” also stayed local. “Why is this computer lagging?” and “What is using my CPU?” attempted curl. The latter two therefore need local routes. No controlled inference comparison was performed. Code review found unconditional desktop search reset on a non-file route and model inventory initialization at startup. Neither proves active inference.
 
-## ASK-046 and ASK-047 · 19 December 2026
+All 15 tests in approval, diagnostics and search_context passed. Four AGY planning sessions used focused excerpts of plan-master, qa-sentinel, runtime-reliability and code-reviewer. Their suggestions informed focus, unseen phrasing, sample validity and recovery cases. Codex ran the tests and wrote the roadmap. Evidence resides under the ignored .archive/plan-2026-12-21 directory.
 
-Five AGY plan-mode sessions returned source reviews. Codex checked findings against current code. Workflow ready. No application changes or release tests in this pass.
+## Execution plan revision
 
-## ASK-039C · 18 December 2026
+The active queue is dependency-based. The first demonstration joins ASK-058 and ASK-059. Independent implementation and tests can be dispatched concurrently across all ten IDs. No implementation worker is running from this planning pass.
 
-Release rebuilt. All 19 desktop tests and Clippy passed. Three isolated D-Bus/Xvfb cycles kept chat alive and captured synthetic text once per opening with tray off.
+Four parallel AGY CLI planning sessions received the installed plan-master, qa-sentinel, code-reviewer and runtime-reliability skill instructions. Their advisory results informed task boundaries, fixture isolation, recovery checks and measurement isolation. Codex rejected proposed dependencies between persistent memory and session selection, and between folder creation and opening existing files. Private planning output is in .archive/dispatch-n9YcTi. No application changes or new runtime test results in this pass.
 
-## ASK-039B · 18 December 2026
+## Local execution dashboard
 
-Restored the selection binding in the user Hyprland Lua config. Reload showed one Super + A binding and no errors. Noctalia registered the test window and removed and restored its tray icon. A D-Bus Quit ASK event exited the test window. 80 CLI and 19 desktop tests passed, including saved tray settings.
+The ignored .archive/dashboard/index.html renders separate run graphs using runs.js and a Rust command tracker. Browser checks passed at four widths, including a real 60-second refresh, filters and a blocked step. Independent command tests verified simultaneous successful and failing jobs. The planning graph was reconstructed from the existing AGY reports. ASK-058 remains queued. No permanent service was installed. Command status is automatic only for wrapped processes. Manual work needs explicit updates.
 
-## ASK-042, ASK-043 and ASK-045 · 18 December 2026
+AGY 1.5.30 listed Gemini Helium High and resolved the saved legacy alias to that model during the planning run. Idea Council was inspected only. See AGENTS.md for the execution policy.
 
-Shared file search, RAM routing and follow-ups now run in CLI chat and the Iced desktop. Both release builds passed offline tests and Clippy (79 CLI and 19 desktop including socket tests). Replayed RAM and synthetic resume conversations under Xvfb. CLI synthetic PDF preview and Clear passed. Native Hyprland shortcut still needs a separate check.
+## ASK-058 · steps 001–032 verified
 
-## ASK-046A · A5 pilot
+The execution canvas mirrors the numbered checklist in TASKS.md. A Chromium replay verified 188 unique product steps in 47 rows, ordered from left to right. Setup jobs are retained separately. The tracker advanced a copied fixture from 032 to 033 without changing the real queue.
 
-Built local Harper and two OPUS helpers via one optional Rust binary. 77 CLI, 10 desktop/socket and 4 helper tests passed, targeted Clippy clean. Xvfb verified grammar output and language menu. [Synthetic results](research/ask046a/specialists.md#local-pilot-after-approval).
+Six parallel AGY Helium High sessions supplied a dependency review, candidate test prompts, privacy, startup and recovery checks, and a proposed Rust parser. The parser draft omitted plurals and excluded “show”. Codex revised the grammar, implemented the desktop changes and ran the checks. The generated prompts require independent review before the unseen trial.
 
-## ASK-046A · Specialist review
+- 001–016. The release shortcut command opened without clipboard or model calls under Xvfb. A second invocation closed it. A synthetic selection was read only on request. Detaching it and failing to read it both preserved the draft. The example filled the input without executing. Delayed selection generation checks passed in the desktop suite. Physical focus behavior remains unverified.
+- 017–028. CLI tests covered singular and plural, accents, aliases, explicit roots, typo handling, Hinglish, other filenames, negative commands, missing and empty folders. Search regression tests covered limits, ordering, hidden entries and symlinks.
+- 029–032. All 12 baseline prompts returned three intended synthetic files in CLI chat, one-shot tests and the desktop overlay with inference unavailable. The earlier chat baseline was 5/12. An immediate ordinal follow-up worked. This measures those prompts only. cargo test --offline --locked --all-targets passed 127 root and 33 desktop tests. Targeted Clippy and both release builds passed. The desktop replay used Xvfb with simulated clipboard and curl. Raw evidence is local in .archive/line-work.
 
-Reviewed translation, English correction and summarization candidates. [Sources and test plan](research/ask046a/specialists.md). No installations or model tests in A5.
+## ASK-058 · 033–046 verified · 25 December 2026
 
-## ASK-046A · CPU and runtime trials
+Files precede folders. Exact names and literal tokens beat aliases, templates and backups rank lower, and duplicate paths remain distinct. Arrow navigation keeps a wrapped absolute path, file type and parent visible. An initial Xvfb run caught clipped names and lost input focus. The corrected build accepted a second search. Cancel and Clear invalidate the scan and its receiver. Rust tests checked stale responses, unrelated selection exclusion and unchanged access time on a synthetic file.
 
-44/48 requests completed on the same Granite GGUF. CPU package reached 100°C and the run stopped. Temporary servers exited. Both benchmark unit tests and targeted Clippy passed. [Results](research/ask046a/runtime.md).
+Five AGY Gemini Helium High sessions supplied adversarial ranking and UI feedback and three prompt sets. Code Reviewer and QA Sentinel were requested as roles. Skill execution was not independently confirmed. Codex implemented and verified locally. Release builds and formatting passed. 130 CLI and 34 desktop tests passed. Xvfb light and dark screenshots at 125% showed wrapped paths and visible controls. Dashboard navigation and refresh checks passed.
 
-## ASK-046A · Mode preview
+CLI and Xvfb desktop returned the three expected synthetic files for all 12 baseline prompts. CLI positive scores before tuning each set were 3/20, 4/20 and 18/20. Final replays scored 20/20, 18/20 and 20/20. “Old and new” and “tucked away” requested clarification. All 30 negative CLI previews avoided discovery. General prompts were previewed only. Local evidence lives in .archive/search33/.
 
-[Performance preview](docs/ASK-046A.md) built and tested. Balanced auto summary ran 6 calls in 20.7 s. Deep budget was 97 groups, timing unmeasured. 87 tests passed. No thread changes.
+047 blocked on physical trials. Hyprland lists Super+A and its Lua config loads the project binding. Run ten real open/close cycles each from browser, editor and terminal. Check first character, missed presses, duplicate windows and focus restoration. Record cold and warm timings separately. Model-on/off verification remains pending. No new file mutation or opening features.
 
-## ASK-044 · Whole-selection preview
+## 27 December · numbered result routing fix
 
-Rebuilt both releases. 74 CLI and 9 desktop/socket tests passed, Clippy clean. A simulated model checked all five actions across 1,200 multilingual rows. CLI previews covered 160,135 bytes for each action, without running the entire report. Xvfb verified cancellation on 24,600 synthetic bytes. Live Hindi probes lost details or altered meaning. Translation quality remains open.
+The reported “open number 7” reached the app launcher. Both chat surfaces now resolve numbered previews by display order. The CLI regression covers equal timestamps, invalid indices, folders, summary, correction and Clear. The release overlay displayed the seventh synthetic PDF under Xvfb with no inference. Evidence in .archive/open7/pdf.png. No user document accessed. The ordered checklist remains at physical test 047.
 
-## ASK-044 · Large selections
+## 29 December · ASK-059 local preview · baseline 3b629f5
 
-Release rebuilt. Xvfb with a substituted reader opened 160,135 bytes as 42 pages. Local highlights reduced the report to 1,275 bytes of source material. Live auto summary returned two matching excerpts in 4.6 seconds. CLI accepted 1 MiB and rejected one extra byte. 72 CLI and 8 desktop/socket tests passed. Clippy passed. Actual browser selection transfer still needs confirmation.
+Seven parallel AGY CLI calls requested Gemini Helium High for phrase parsing, basename matching, QA scenarios, UI state, identity review, viewer planning and folder clarification. Drafts only. Codex implemented the shared Rust resolver and desktop selection control. External viewer and new folder behavior remain pending.
 
-## ASK-044 · Selection transformations
+Offline locked cargo test --all-targets passed 132 root tests and cargo test --manifest-path desktop/Cargo.toml --release passed 35. Both release builds succeeded. CLI and Xvfb used synthetic files for a typo, duplicate Python matches, missing match, ordinal, correction and PDF. Remove cleared context without deleting the PDF. Stale IDs and replaced files were rejected. CLI transcript matched byte for byte with server absent and an isolated Ollama server running without models. This does not cover loaded inference or physical shortcut cycles. Evidence in .archive/context59. Keep 047 blocked and later steps unaccepted.
 
-Rebuilt CLI and desktop. 71 CLI and 7 desktop/socket tests passed, plus Clippy for CLI and desktop. A synthetic 4,211-byte summary matched the source across three batches in about 19 seconds. Preview accepted 16,384 bytes and rejected 16,385. Qwen corrected grammar retaining 16 GB and 180 seconds. Escape stopped an active synthetic selection request under Xvfb. Longer inputs may be slow and lose context between parts.
+## 29 December · local build through task 150 · baseline 3b629f5
 
-## ASK-039 · Shortcut reliability
+Ten parallel AGY CLI assignments requested Gemini Helium High. Workers produced isolated source drafts. Codex reviewed, adapted and integrated the Rust code. Git clarification belongs in local system routing, so the unrelated project-generation rewrite was excluded. The memory report retained the lighter existing grouping approach. The CLI and Iced releases built locked and offline. Root cargo test --all-targets passed 138 tests and desktop cargo test --release passed 51. Evidence and synthetic fixture logs are in .archive/to150.
 
-Super + A now dispatches on press. Selection reads run off the UI thread. Three native launches with a 1.5 second synthetic reader mapped in 40, 74 and 41 ms. Hyprland reported one non-repeating press binding and no config errors. Physical key timing remains unverified.
+- 047–048 remain open for physical trials. A synthetic CLI search and preview returned identical transcripts with the server stopped and Qwen3 0.6B resident. The temporary local server was stopped afterward.
+- 049–068. Existing reference and stale identity checks passed. The test viewer launched in Hyprland. Its child PID and mapped Zenity window title matched. Manual content verification and a PDF handoff remain unconfirmed. ASK's internal PDF preview remains available.
+- 069–120. Xvfb exercised Create, move to the new directory with fresh approval, undo, Trash, restore and batch move with undo. SHA-256 fixture checks passed after each reversal. Cancellation, expiration, repeated approvals, stale sources, parent replacement, destination conflicts, subset rollback and exclusion have automated coverage. New file actions are desktop-only. Metadata checks narrow but cannot remove a concurrent source substitution race between the last check and rename. Check both paths on uncertain results. No personal documents used.
+- 121–140. Measured 6,268,400 KiB available from /proc/meminfo and 5.98 GiB from ASK. Named model processes used 3.9% of whole-machine capacity just after loading, 16.9% during the synthetic request and zero measured ticks afterward. One short sample is not a performance benchmark. CPU, RAM and pressure windows and model overlap are reported locally.
+- 141–150. Verified installed Git, a launcher-only fixture, rg/ripgrep, a Firefox typo suggestion, missing or unsupported Git tests, and a repository clarification without reading the repository. Git status inspection beyond this prompt remains future work.
 
-## ASK-038–041 · 17 Dec 2026
-
-[Preview and open checks](docs/ASK-038-041.md) · 68 CLI and 7 desktop/socket tests passed. Desktop and benchmark Clippy passed. Codex implemented the Rust prototypes. One sandboxed AGY text review returned five socket test ideas. No skill invocation verified. Temporary Ollama instances stopped. Xvfb exercised Escape and two synthetic summaries. The minimal input produced an unhelpful answer. A release note produced a faithful but verbose [summary](research/ask038/answer.png). Native floating geometry verified separately. No persistent shortcut or service installed.
-
-## Workboard · 2026-12-17
-
-[BOARD.html](BOARD.html) tracks the proposed ASK-038 through ASK-057 roadmap following the eight reports and architecture PDF review. ASK-037 is the last committed app revision.
-
-## ASK-037 · Desktop identity
-
-The Rust desktop uses an original angular wordmark and waveform, numbered local tools and a left-aligned activity log. Verified the release with Xvfb, light and dark palette reload, compact layout, stats, desktop tests and Clippy.
-
-## ASK-036 · Rust desktop
-
-The Iced release replaces the Python desktop. See README.md for launch instructions. Two sandboxed AGY text reviews covered palette test cases and process cancellation. Codex implemented the Rust changes. No AGY skill use was reported. Xvfb verified a live switch to a synthetic light palette, a malformed rewrite, compact resizing and a local stats request. The two weather prompts from the screenshot now explain that live weather is unavailable. No web service was added. Native Wayland testing remains open.
-
-## Prior previews
-
-ASK-031 through ASK-035 have local preview builds. See TASKS.md for remaining acceptance work.
-
-Seven sandboxed AGY sessions supplied drafts for inventory, benchmark, plan grammar, web extraction, schedule timing, desktop styling and subprocess handling. Codex integrated and verified the changes. No individual AGY skill invocation was verified.
-
-Verification included 67 passing Rust tests, 50 planner examples, four offline Python web tests, a temporary scheduler with a duplicate worker attempt and 20 CLI/GTK stdout comparisons using a mock backend under Xvfb. Disconnect, cancel and clear passed. Sample GTK RSS was about 78 MiB with software rendering vs 320 MiB with graphics initialization. These are virtual X11 samples. All three desktop shortcuts returned live local data. Settings were exercised in a temporary home. No active schedules, services or changes to routing defaults were requested or left behind.
-
-ASK-030 project creation preview · Qwen generated HTML and confirmed save passed in a temporary HOME.
-
-AGY drafted parser tests. Codex implemented and tested the project flow. The live fixture contained keyboard input, score and restart handlers. No generated code was executed and gameplay is unverified. No user project was created.
-
-CSS chat follow-up fixed · 57 tests passed · release rebuilt.
-
-AGY drafted the clarification regression test. Codex corrected its chat invocation and tested the complete conversation using a synthetic HTML file. One Qwen call proposed three colors in 4.4 seconds. No rendering or changes to user files. Preview-only and declined requests no longer count as failures.
-
-ASK-027.5 to ASK-029 preview built · 55 tests passed · local commits only.
-
-Baseline 65b56dd, grouped memory 00525f1, preferences be2253c and ranked search with line digests c6670f8. Three parallel sandboxed AGY sessions supplied grouping, storage and ranking drafts. Codex integrated, tested and refined them. No remote configured. Personal files and generated results remain untracked.
-
-Granite selected five verified source lines over two synthetic CSV chunks. Offline RAM fallback passed. In a four-request synthetic advisory probe Granite selected windows twice, even for a single process, while Qwen chose inspect twice. The validator rejects inapplicable choices and the revised schema excludes windows for single processes. The sample is too small to change defaults. No PDF runtime support or automated routing promotion.
-
-ASK-027 preview built · 49 tests passed · local app discovery, file search and process memory.
-
-Four sandboxed AGY sessions supplied search, RSS parsing, desktop parsing and CLI test drafts. Codex integrated and corrected the chat fixture. No individual AGY skill invocation verified. Formatting, Clippy, offline tests and release build passed. Live checks found Mindustry and returned five RSS rows. Decline and piped approval were tested with the real binary. An isolated build substituted a dummy launcher to test the affirmative path. No application was opened. Flatpak and AppImage discovery tested with fixtures.
-
-ASK-026 package follow-ups · pacman checks now retain the current package across short follow-ups and suggest unique cached spelling matches. AGY drafted the chat regression test. Codex verified the reported transcript locally.
-
-ASK-026 preview built · on-demand Ollama, summaries, package checks and chat formatting.
-
-Three sandboxed AGY print sessions supplied package, UI and CLI test drafts. Codex integrated and verified. No individual AGY skills confirmed. Live release checks found VS Code through pacman and summarized a synthetic note. A temporary build using a separate loopback port and unit verified cold startup, disabled startup, offline preview and reuse. Only the test unit was stopped. No downloads or new permanent services.
-
-ASK-025 preview built · 30 tests passed · live tool selection verified.
-
-Three sandboxed AGY print sessions drafted intent normalization, aggregate Linux readers and offline tests. Codex integrated and tested the release. No individual AGY skill use verified. Granite initially selected RAM for transfer counters. Added direct handling and conflicting-keyword rejection. Live auto replay returned uptime and network readings for two novel phrasings plus three offline responses, zero failures. Temporary loopback Ollama stopped after testing. Defaults unchanged. No downloads. Model selection outside the tested phrasings remains experimental.
-
-Code cutoff previews added · offline tests and Clippy passed · release rebuilt.
-
-Code requests now target a shorter response. Token-limit errors show incomplete code on stderr without writing the target or adding partial answers to chat history. Mocked both Ollama endpoints. Live Gemma completion remains unverified.
-
-Replayed all three reported RAM phrasings offline with zero model requests. Checked available and total GiB against /proc/meminfo. The matcher handles common typos and wording variants while leaving how-to and purchasing questions on the assistant path.
-
-Four parallel sandboxed AGY print sessions supplied the scorer, Linux readers, CLI tests and edit schema. Codex integrated the changes and personally ran formatting, Clippy, the offline suite, release build and live smoke tests. No skill invocation inside AGY was verified. The release supports offline stats, session model choice, opt-in auto routing and structured CSS previews. A real two-turn auto session switched once. A temporary CSS test initially proposed extra padding. After restricting the schema and validator it proposed the requested color alone. No game files changed.
-
-See research/ask024/README.md for benchmark caveats and remaining evaluation. Defaults unchanged. No installations or publication. No AGY jobs left running.
-
-Reviewed the supplied architecture research and obtained AGY feedback. See research/ask024-review.md, PROJECT_PLAN.md and TASKS.md. No implementation or new inference trials in this review. ASK-023 results remain in research/ask023/report.md.
-
-2026-12-16 — AGY designed the protocol, contributed Linux questions and formatted aggregate results. Codex ran local Ollama trials and verified the interactive report in research/ask022/report.html. No defaults changed. Previous Gemma installation verified.
-
-2026-12-16 — huihui_ai/gemma3-abliterated:1b-q4_K_M (7f4e77b1e9cd, 806 MB) verified by Ollama and listed in ASK. See research/models.md for results.
-
-2026-12-16 — Owner approved both community downloads. Ollama verified SHA-256 for huihui_ai/qwen3-abliterated:0.6b-v2-q4_K_M (027f06ec2683) and huihui_ai/qwen3-abliterated:1.7b-v2-q4_K_M (6bd3771e56ee). Use --model or ASK_MODEL. Default unchanged. Community model quality untested.
-
-2026-12-16 — Baseline bc4016e passed three offline Rust tests. Codex inspected chat, streaming and output paths. One sandboxed AGY planning run returned four risks. Subsequent AGY test and documentation handoffs recorded in TASKS.md. Preserve untracked snake.html and tracked examples/snake.html. See PROJECT_PLAN.md for scope. No background agent is running.
-
-Desktop watcher ask-progress.path watches this file. Keep line 3 a short public milestone. No ChatGPT schedule. See research/models.md for estimated budgets and open checks.
-
-## ASK-016 — Open
-Owner approved both downloads and local testing. Four responses verified, quality gate open. See research/models.md. Both models unloaded. Transient ask-ollama user service left running for testing with cloud disabled.
-
-## 2026-12-15 — CLI alpha preview supersedes previous build gate
-Owner requested a build before the research sequence finished. Codex implemented a reversible CLI slice. AGY returned five synthetic test designs via headless CLI. CLI warned plan mode was ineffective with slash commands disabled. Do not rely on that combination. Use explicit permissions for later delegation.
-Release build and Clippy passed offline. Node mock exercised request handling and display. No live model test. Ollama inactive, user manifests empty. See README.md for preview and limitations. Next: user feedback, ASK-002 research and approved local model testing. Remote still pending.
-
-## 2026-12-15 — ASK-001 complete, awaiting owner review
-Actual workspace /home/redark/Projects/ask contains the five planning files. Intended /home/redark/project/ask absent. Git status reported no repository. No move or initialization. Scope was read-only inventory and official research plus owner-requested state maintenance in PROJECT_STATE.md, TASKS.md and DECISIONS.md only.
-
-- OS release and lscpu: CachyOS x86_64, Intel i5-11400H, AVX2, FMA, AVX-512F/VNNI.
-- free -h and df -h . snapshot: 15 GiB RAM, 7.3 GiB available, 15 GiB swap, 225 GiB disk available. No inference feasibility conclusion.
-- Version commands: rustc and cargo 1.100.1, active codex-cli 0.177.4 (multiple paths), agy 1.5.30. pacman -Q: antigravity 2.40.0-1, ollama 0.40.22-2.1. llama-cli and llama-server absent from PATH. Service status untested.
-- agy --help confirms print, plan, sandbox, timeout, JSON and ACP. See DECISIONS.md for sources and proposed controls. No agent task, account inspection, installation, model download, benchmark, tests or implementation. No model routing or token savings claimed.
-
-## 2026-12-15 — Planning update
-Initialized local Git on main. Remote connection pending.
-Canonical workspace /home/redark/Projects/ask. Above inventory predates Git setup. Owner requested local Git on the existing project and is creating the remote separately. No remote URL supplied. AGY login --status confirmed Google OAuth sign-in without recording identity. No inference requested.
-
-Next: ASK-002. Verify permitted data, effective permissions and zero-charge usage before delegation. If uncertain, hold AGY execution and report. ASK-002 through ASK-006 are planned, research conclusions pending. Application implementation, downloads and benchmark execution remain gated.
-
-## Workspace cleanup
-
-Moved standalone demos, the existing Snake backup, empty legacy web directory, Arch staging directories and revision 1 archive into ignored `.archive/preview-cleanup/`. Revision 2 remains in dist. Both checksums, offline Cargo checks for all three manifests and dashboard data syntax passed. No tracked application files removed.
+The dashboard preserves acceptance order. Thirty physical Super+A cycles from the browser, editor and terminal, physical model-state repeats and manual viewer confirmation cannot be certified from automated test runs.

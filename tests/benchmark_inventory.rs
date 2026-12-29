@@ -2,8 +2,8 @@
 #[test]
 fn research_inventory() {
     let rows: Vec<serde_json::Value> =
-        serde_json::from_str(include_str!("../benchmarks/allocation.json")).unwrap();
-    let examples: Vec<serde_json::Value> = include_str!("../benchmarks/exemplars.jsonl")
+        serde_json::from_str(include_str!("fixtures/benchmarks/allocation.json")).unwrap();
+    let examples: Vec<serde_json::Value> = include_str!("fixtures/benchmarks/exemplars.jsonl")
         .lines()
         .map(|s| serde_json::from_str(s).unwrap())
         .collect();
@@ -25,11 +25,11 @@ fn research_inventory() {
 #[test]
 fn complete_inventory() {
     let rows: Vec<serde_json::Value> =
-        serde_json::from_str(include_str!("../benchmarks/allocation.json")).unwrap();
+        serde_json::from_str(include_str!("fixtures/benchmarks/allocation.json")).unwrap();
     let mut ids = std::collections::BTreeSet::new();
-    for line in include_str!("../benchmarks/exemplars.jsonl")
+    for line in include_str!("fixtures/benchmarks/exemplars.jsonl")
         .lines()
-        .chain(include_str!("../benchmarks/generated.jsonl").lines())
+        .chain(include_str!("fixtures/benchmarks/generated.jsonl").lines())
     {
         let case: serde_json::Value = serde_json::from_str(line).unwrap();
         let id = case["id"].as_str().unwrap();
@@ -101,9 +101,9 @@ fn isolated_prompt_previews() {
     let dir = std::env::temp_dir().join(format!("ask-previews-{}", std::process::id()));
     std::fs::create_dir(&dir).unwrap();
     let mut counts = [0; 3];
-    for line in include_str!("../benchmarks/exemplars.jsonl")
+    for line in include_str!("fixtures/benchmarks/exemplars.jsonl")
         .lines()
-        .chain(include_str!("../benchmarks/generated.jsonl").lines())
+        .chain(include_str!("fixtures/benchmarks/generated.jsonl").lines())
     {
         let case: serde_json::Value = serde_json::from_str(line).unwrap();
         let o = Command::new(env!("CARGO_BIN_EXE_ask"))

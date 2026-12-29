@@ -2,7 +2,7 @@
 
 ## Product boundary · applies to Codex and every delegated worker
 
-Read the active scope at the top of PROJECT_PLAN.md and TASKS.md first. ASK is a local OS personal assistant. Every product change must name a current workflow ID, a user-visible outcome and a way to verify it. A necessary reliability, privacy or safety fix may support that workflow. Pass these limits to every worker. Keep one workflow active at a time. Parallel work is allowed within it.
+Read the active scope at the top of PROJECT_PLAN.md and TASKS.md first. ASK is a local OS personal assistant. Every product change must name a current workflow ID, a user-visible outcome and a way to verify it. A necessary reliability, privacy or safety fix may support that workflow. Pass these limits to every worker. Schedule by dependencies in TASKS.md. Dispatch independent ready assignments concurrently across workflow IDs. There is no fixed worker count. Keep one writer per file, isolate each worker and reserve shared integration files for Codex. Respect available resources and service limits. Only block work that depends on a failed check. Do not assign durations or calendar slots unless requested.
 
 Do not revive historical plans, expand text utilities or start unrelated product tracks on your own. Record off-scope ideas separately and wait for an explicit owner decision to change the scope. Routine maintenance and direct owner instructions remain allowed.
 
@@ -18,5 +18,14 @@ Each task must specify ID, objective, permitted files, constraints, acceptance c
 
 Current gate: owner approved building a testable preview. Keep downloads, paid operations and publication gated. Resume from PROJECT_STATE.md and TASKS.md.
 
-## Workboard
-The orchestrator edits board-data.js only for dashboard updates. BOARD.html reads it once per minute. Use trusted literal data only, never paste executable worker output. Update date, headline, note, current milestone and relevant rows at assignment, review, blocker and verification. Record owner, next step and evidence in the row. Use Planned, Ready, Building, Review, Blocked or Verified. Keep activity short. Workers return concise status lines. Keep detailed history in PROJECT_STATE.md and TASKS.md. board-history.js is a frozen earlier checklist. No timed AI polling.
+## Workspace discipline
+
+Use TASKS.md as the only active queue and PROJECT_STATE.md for evidence. Keep the ten workflow IDs stable. Record decisions in DECISIONS.md. The owner wants the live graph at .archive/dashboard/index.html. Keep this local tool ignored. Do not recreate BOARD.html, a research tree or duplicate planning documents in the project root.
+
+Follow the 188 numbered checklist steps in TASKS.md in order. Allow parallel drafting, but integrate and verify a contiguous prefix only. Never mark downstream tasks finished ahead of the first outstanding step. Use .archive/dashboard/track progress running at start, and progress queued N "evidence" to accept through N and stop. Keep worker commands and setup out of the product rows.
+
+For each worker run inspect .archive/dashboard/runs.js if present. Reuse an existing queued graph or append a new graph before work. Never replace finished graphs. Read the local tracker instructions in .archive/dashboard/USAGE.txt. Wrap each AGY command, test and build using .archive/dashboard/track run. For manual steps use track set on start, handoff, completion or blocker. Record only short public task descriptions, never prompts, paths to personal files, credentials or model output. Update before ending a turn. The page refreshes from disk every 60 seconds without timed AI calls. Mark a command finish separately from verification. When the local tool is absent, report this and maintain TASKS.md normally.
+
+Prefer explicit AGY --model gemini-helium-high for supported focused execution after checking availability. Check the resolved model before reporting it. Use independent workers or one native swarm for a given assignment, never duplicate both. Idea Council is for explicit owner-requested decision reviews only.
+
+Keep new temporary scripts, generated reports, screenshots, experiments, downloaded notes and obsolete files under the Git-ignored .archive/ directory, grouped by purpose. Keep required test fixtures in tests/fixtures and application assets with their consumers. Standard Cargo build outputs stay in ignored target directories. Keep private data out of evidence. Verify that a checkout without .archive can still build and test.
